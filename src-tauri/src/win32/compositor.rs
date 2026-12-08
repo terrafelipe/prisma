@@ -3,10 +3,10 @@
 //! tao makes a transparent window see-through with a single `DwmEnableBlurBehindWindow` call when
 //! the window is created, and that state lives inside dwm.exe. A new dwm.exe forgets it: the dock's
 //! whole window (`POPOVER_SPACE` included) turned into an opaque black band at the bottom of every
-//! screen after dwm.exe crashed in udwm.dll on 2026-12-04, and stayed black until Lucent restarted.
+//! screen after dwm.exe crashed in udwm.dll on 2026-12-04, and stayed black until Prisma restarted.
 //! Only the owning process may set it again (from another process DWM answers E_INVALIDARG).
 //! dwm.exe owns the "Dwm" class window (DWM Notification Window) and a new dwm.exe creates a new one,
-//! so the fullscreen watcher looks it up every 500 ms and re-applies the transparency of every Lucent
+//! so the fullscreen watcher looks it up every 500 ms and re-applies the transparency of every Prisma
 //! window when it changes. DWM's timing counters are counted per caller and never showed the restart.
 
 use tauri::{AppHandle, Manager};
@@ -61,13 +61,13 @@ fn restore_transparency(hwnd: HWND) -> bool {
     }
 }
 
-/// Re-applies the transparency of every Lucent window (all of them are created transparent).
+/// Re-applies the transparency of every Prisma window (all of them are created transparent).
 pub fn recover(app: &AppHandle) {
     let handle = app.clone();
     let _ = app.run_on_main_thread(move || {
         let windows = handle.webview_windows();
         let fixed = windows.values().filter_map(|w| w.hwnd().ok()).filter(|raw| restore_transparency(HWND(raw.0))).count();
-        eprintln!("[lucent] DWM restarted: transparency re-applied on {fixed} of {} windows", windows.len());
+        eprintln!("[prisma] DWM restarted: transparency re-applied on {fixed} of {} windows", windows.len());
         super::exit_log(&format!("dwm restarted: transparency re-applied on {fixed} of {} windows", windows.len()));
     });
 }

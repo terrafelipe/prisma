@@ -1,5 +1,5 @@
-//! « La touche Windows ouvre le menu Lucent » (`winKeyMenu`) / « … la recherche » (`winKeySearch`): a
-//! `WH_KEYBOARD_LL` hook on its own thread turns every *lone* Windows key press-and-release into a toggle of Lucent's
+//! « La touche Windows ouvre le menu Prisma » (`winKeyMenu`) / « … la recherche » (`winKeySearch`): a
+//! `WH_KEYBOARD_LL` hook on its own thread turns every *lone* Windows key press-and-release into a toggle of Prisma's
 //! Start menu (or search) instead of Windows' Start (`winkey:press`; the menu wins when both are on). Press 1 opens
 //! it, press 2 closes it, press 3 opens it again: the dock flips its own open state, so a menu closed by a click
 //! outside or Esc is never out of step. Windows Start never opens from a lone press.
@@ -12,10 +12,10 @@
 //! the process), the dock hidden behind a fullscreen app, or an elevated foreground window (UIPI would drop the
 //! replayed Win press there). Ctrl+Alt+Shift+R and the tray menu stay the escapes if the dock stops answering.
 //!
-//! **The hook lives in a helper process** (`lucent.exe --lucent-winkey`, no window, exits with Lucent): Windows
+//! **The hook lives in a helper process** (`prisma.exe --prisma-winkey`, no window, exits with Prisma): Windows
 //! never calls a low-level keyboard hook of the process that owns the foreground window (measured 2026-12-04: with
 //! the dock focused our in-process hook saw no Win press, another process's hook saw it), so the press that should
-//! close the open menu went to Windows Start. The helper posts each toggle to the dock process's `lucent-winkey`
+//! close the open menu went to Windows Start. The helper posts each toggle to the dock process's `prisma-winkey`
 //! thread, which brings the dock forward and emits `winkey:press`.
 
 use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU32, AtomicU64, Ordering};
@@ -33,7 +33,7 @@ pub enum Verdict {
     Swallow,
     /// First other key while Win is held back: inject the Win press, then let this key through.
     ReplayWin,
-    /// The release of a lone Win press Windows never saw: swallowed, the Lucent menu toggles.
+    /// The release of a lone Win press Windows never saw: swallowed, the Prisma menu toggles.
     Toggle,
 }
 
@@ -85,7 +85,7 @@ impl WinKey {
 const OWN_INPUT: usize = 0x5747_4C53; // "WGLS"
 /// Unassigned key tapped before the dock takes the foreground (Windows lets the sender of the last input do it).
 const VK_MASK: u16 = 0xE8;
-/// Helper -> the dock process's `lucent-winkey` thread: a lone Win press, toggle the menu.
+/// Helper -> the dock process's `prisma-winkey` thread: a lone Win press, toggle the menu.
 const WM_OPEN_SEARCH: u32 = windows::Win32::UI::WindowsAndMessaging::WM_APP + 0x31;
 /// Re-register the hook so it is called first again (posted 150 ms after a foreground change).
 const WM_REHOOK: u32 = windows::Win32::UI::WindowsAndMessaging::WM_APP + 0x33;
@@ -93,15 +93,15 @@ const WM_REHOOK: u32 = windows::Win32::UI::WindowsAndMessaging::WM_APP + 0x33;
 /// sometimes a few hundred ms late.
 const REHOOK_DELAYS: [u64; 2] = [150, 600];
 
-/// Command-line flag of the helper process: `--lucent-winkey <dock process thread id> <dock hwnd> <dock pid>`.
-pub const WINKEY_FLAG: &str = "--lucent-winkey";
+/// Command-line flag of the helper process: `--prisma-winkey <dock process thread id> <dock hwnd> <dock pid>`.
+pub const WINKEY_FLAG: &str = "--prisma-winkey";
 
 /// Helper: foreground changed. Windows calls the most recently installed low-level keyboard hook first, and a
-/// focused WebView2 (the dock with the Lucent menu open) installs its own, which took the Windows key before ours.
+/// focused WebView2 (the dock with the Prisma menu open) installs its own, which took the Windows key before ours.
 /// Re-registering ours after each foreground change keeps it first.
 unsafe extern "system" fn foreground_changed(_: HWINEVENTHOOK, _: u32, _: HWND, _: i32, _: i32, _: u32, _: u32) {
     let tid = HOOK_THREAD.load(Ordering::SeqCst);
-    let _ = std::thread::Builder::new().name("lucent-winkey-rehook".into()).spawn(move || {
+    let _ = std::thread::Builder::new().name("prisma-winkey-rehook".into()).spawn(move || {
         let mut slept = 0;
         for at in REHOOK_DELAYS {
             std::thread::sleep(std::time::Duration::from_millis(at - slept));
@@ -113,7 +113,7 @@ unsafe extern "system" fn foreground_changed(_: HWINEVENTHOOK, _: u32, _: HWND, 
     });
 }
 
-/// Dock process: its `lucent-winkey` thread. Helper: the hook thread.
+/// Dock process: its `prisma-winkey` thread. Helper: the hook thread.
 static HOOK_THREAD: AtomicU32 = AtomicU32::new(0);
 const HOOK_STARTING: u32 = u32::MAX;
 /// Helper: the dock process's thread that toggles the menu.
@@ -132,7 +132,7 @@ const VK_CONTROL: u16 = 0x11;
 const VK_ESCAPE: u16 = 0x1B;
 
 /// Start (`Some(dock)`) or stop (`None`) the helper process. Idempotent; the helper is killed by the thread
-/// that started it, and exits on its own when Lucent does.
+/// that started it, and exits on its own when Prisma does.
 pub fn set_enabled(app: &AppHandle, dock: Option<HWND>) {
     use windows::Win32::UI::WindowsAndMessaging::{PostThreadMessageW, WM_QUIT};
     let _ = APP.set(app.clone());
@@ -150,7 +150,7 @@ pub fn set_enabled(app: &AppHandle, dock: Option<HWND>) {
     if HOOK_THREAD.compare_exchange(0, HOOK_STARTING, Ordering::SeqCst, Ordering::SeqCst).is_err() {
         return;
     }
-    let spawned = std::thread::Builder::new().name("lucent-winkey".into()).spawn(move || unsafe {
+    let spawned = std::thread::Builder::new().name("prisma-winkey".into()).spawn(move || unsafe {
         use std::os::windows::process::CommandExt;
         use windows::Win32::System::Threading::{CREATE_NO_WINDOW, DETACHED_PROCESS, GetCurrentThreadId};
         use windows::Win32::UI::WindowsAndMessaging::{DispatchMessageW, GetMessageW, MSG, PM_NOREMOVE, PeekMessageW, TranslateMessage, WM_USER};
@@ -170,7 +170,7 @@ pub fn set_enabled(app: &AppHandle, dock: Option<HWND>) {
             Ok(mut helper) => {
                 while GetMessageW(&mut msg, None, 0, 0).as_bool() {
                     if msg.message == WM_OPEN_SEARCH {
-                        let _ = std::thread::Builder::new().name("lucent-winkey-open".into()).spawn(open_search);
+                        let _ = std::thread::Builder::new().name("prisma-winkey-open".into()).spawn(open_search);
                         continue;
                     }
                     let _ = TranslateMessage(&msg);
@@ -180,7 +180,7 @@ pub fn set_enabled(app: &AppHandle, dock: Option<HWND>) {
                 let _ = helper.kill();
                 let _ = helper.wait();
             }
-            Err(err) => eprintln!("[lucent] could not start the Windows key helper: {err}"),
+            Err(err) => eprintln!("[prisma] could not start the Windows key helper: {err}"),
         }
         let _ = HOOK_THREAD.compare_exchange(tid, 0, Ordering::SeqCst, Ordering::SeqCst);
     });
@@ -189,7 +189,7 @@ pub fn set_enabled(app: &AppHandle, dock: Option<HWND>) {
     }
 }
 
-/// Helper process entry point (`args` = what follows `WINKEY_FLAG`). Hooks the keyboard until Lucent exits.
+/// Helper process entry point (`args` = what follows `WINKEY_FLAG`). Hooks the keyboard until Prisma exits.
 pub fn run_helper(args: &[String]) {
     use windows::Win32::System::LibraryLoader::GetModuleHandleW;
     use windows::Win32::System::Threading::{GetCurrentThreadId, INFINITE, OpenProcess, PROCESS_SYNCHRONIZE, WaitForSingleObject};
@@ -201,11 +201,11 @@ pub fn run_helper(args: &[String]) {
     let num = |i: usize| args.get(i).and_then(|a| a.parse::<i64>().ok());
     let (Some(target), Some(dock), Some(pid)) = (num(0), num(1), num(2)) else { return };
     unsafe {
-        // Lucent gone (quit, crash, hard kill): so is the hook.
-        let Ok(lucent) = OpenProcess(PROCESS_SYNCHRONIZE, false, pid as u32) else { return };
-        let lucent = lucent.0 as isize;
-        let _ = std::thread::Builder::new().name("lucent-winkey-watch".into()).spawn(move || {
-            WaitForSingleObject(windows::Win32::Foundation::HANDLE(lucent as *mut core::ffi::c_void), INFINITE);
+        // Prisma gone (quit, crash, hard kill): so is the hook.
+        let Ok(prisma) = OpenProcess(PROCESS_SYNCHRONIZE, false, pid as u32) else { return };
+        let prisma = prisma.0 as isize;
+        let _ = std::thread::Builder::new().name("prisma-winkey-watch".into()).spawn(move || {
+            WaitForSingleObject(windows::Win32::Foundation::HANDLE(prisma as *mut core::ffi::c_void), INFINITE);
             std::process::exit(0);
         });
         let mut msg = MSG::default();
@@ -213,7 +213,7 @@ pub fn run_helper(args: &[String]) {
         HOOK_THREAD.store(GetCurrentThreadId(), Ordering::SeqCst);
         TARGET_THREAD.store(target as u32, Ordering::SeqCst);
         DOCK.store(dock as isize, Ordering::SeqCst);
-        // Out of context: posted to this thread's queue, Lucent's own windows included.
+        // Out of context: posted to this thread's queue, Prisma's own windows included.
         let events = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, None, Some(foreground_changed), 0, 0, WINEVENT_OUTOFCONTEXT);
         let instance = GetModuleHandleW(None).unwrap_or_default();
         let Ok(mut hook) = SetWindowsHookExW(WH_KEYBOARD_LL, Some(keyboard_proc), Some(instance.into()), 0) else { return };
@@ -251,7 +251,7 @@ unsafe extern "system" fn keyboard_proc(code: i32, wp: WPARAM, lp: LPARAM) -> LR
         #[cfg(debug_assertions)]
         if is_win || verdict != Verdict::Pass {
             use std::io::Write;
-            if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(std::env::temp_dir().join("lucent-winkey-probe.log")) {
+            if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(std::env::temp_dir().join("prisma-winkey-probe.log")) {
                 let fg = unsafe { windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow() }.0 as isize;
                 let _ = writeln!(f, "{:?} helper vk {:#x} down {pressed} fresh {fresh} take_over {take_over} fg {fg:#x} -> {verdict:?}", std::time::SystemTime::now(), info.vkCode);
             }
@@ -394,7 +394,7 @@ fn open_search() {
     }
     let Some(app) = APP.get() else { return };
     let press = PRESSES.fetch_add(1, Ordering::SeqCst) + 1;
-    crate::diagnostics::action("winkey", "Win key: Lucent menu toggled");
+    crate::diagnostics::action("winkey", "Win key: Prisma menu toggled");
     let _ = app.emit("winkey:press", press);
     std::thread::sleep(ANSWER_WAIT);
     if ANSWERED.load(Ordering::SeqCst) < press {

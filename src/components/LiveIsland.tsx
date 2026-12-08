@@ -10,7 +10,7 @@ import { bus } from "../engine/EventBus";
 import { useI18n } from "../i18n";
 import { ipc, subscribe } from "../lib/ipc";
 import { MAG_HEADROOM } from "../lib/magnify";
-import type { DockPosition } from "../types/lucent";
+import type { DockPosition } from "../types/prisma";
 
 type IslandEvent = { kind: "media"; title: string; artist: string; thumb: string | null } | { kind: "usb"; label: string; added: boolean };
 

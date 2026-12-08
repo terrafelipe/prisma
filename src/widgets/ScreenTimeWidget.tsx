@@ -7,7 +7,7 @@ import { useI18n } from "../i18n";
 import { formatDuration } from "../lib/format";
 import { ipc } from "../lib/ipc";
 import { usePolled, usePreview } from "../lib/hooks";
-import type { ScreenTimeDay, WidgetProps } from "../types/lucent";
+import type { ScreenTimeDay, WidgetProps } from "../types/prisma";
 
 const SAMPLE: ScreenTimeDay = {
   day: "",

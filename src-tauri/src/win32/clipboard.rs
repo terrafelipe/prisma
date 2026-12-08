@@ -174,7 +174,7 @@ pub fn ensure_started(app: &AppHandle) -> Result<(), String> {
             load_pins(app);
             let (tx, rx) = mpsc::channel();
             std::thread::Builder::new()
-                .name("lucent-clipboard".into())
+                .name("prisma-clipboard".into())
                 .spawn(move || run(tx))
                 .map_err(|e| e.to_string())?;
             rx.recv_timeout(Duration::from_secs(5)).map_err(|_| "clipboard listener did not start".to_string())?
@@ -290,7 +290,7 @@ fn save_pins() {
         .collect();
     if let Ok(json) = serde_json::to_string(&saved) {
         if let Err(err) = app.state::<crate::AppState>().db.kv_set(PINS_KEY, &json) {
-            eprintln!("[lucent] could not save pinned clipboard items: {err}");
+            eprintln!("[prisma] could not save pinned clipboard items: {err}");
         }
     }
 }
@@ -302,13 +302,13 @@ fn save_pins() {
 fn run(ready: mpsc::Sender<Result<(), String>>) {
     unsafe {
         let instance = GetModuleHandleW(None).unwrap_or_default();
-        let class_name = w!("LucentClipboardListener");
+        let class_name = w!("PrismaClipboardListener");
         let wc = WNDCLASSW { lpfnWndProc: Some(wnd_proc), hInstance: instance.into(), lpszClassName: class_name, ..Default::default() };
         RegisterClassW(&wc);
         let hwnd = match CreateWindowExW(
             WINDOW_EX_STYLE(0),
             class_name,
-            w!("lucent clipboard"),
+            w!("prisma clipboard"),
             WINDOW_STYLE(0),
             0,
             0,

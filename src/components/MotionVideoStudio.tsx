@@ -223,7 +223,7 @@ export function MotionVideoStudio() {
         ctx.fillText("BIENVENUE DANS LE FUTUR", WIDTH / 2, textY + 160);
         ctx.restore();
 
-        // Lucent dock rising from bottom with spring
+        // Prisma dock rising from bottom with spring
         const dockY = HEIGHT - 320 + (1 - springSnap) * 500;
         drawDockCapsule(ctx, WIDTH / 2, dockY, 820, 120, 60, t, 1.0, 0);
       }
@@ -438,14 +438,14 @@ export function MotionVideoStudio() {
       ctx.fillStyle = haloGrad;
       ctx.fillRect(0, 300, WIDTH, 900);
 
-      // Official Lucent Icon
+      // Official Prisma Icon
       ctx.save();
       ctx.translate(WIDTH / 2, 760);
       const scaleLogo = 0.8 + springLogo * 0.2;
       ctx.scale(scaleLogo, scaleLogo);
 
       // Icon Glass Tile
-      drawLucentIcon(ctx, 0, 0, 260, t5);
+      drawPrismaIcon(ctx, 0, 0, 260, t5);
       ctx.restore();
 
       // Brand Typography
@@ -457,7 +457,7 @@ export function MotionVideoStudio() {
       ctx.letterSpacing = "-2px";
       ctx.shadowColor = "rgba(0, 0, 0, 0.9)";
       ctx.shadowBlur = 30;
-      ctx.fillText("Lucent", WIDTH / 2, 1070);
+      ctx.fillText("Prisma", WIDTH / 2, 1070);
 
       ctx.font = "500 38px 'Inter', -apple-system, sans-serif";
       ctx.fillStyle = `rgba(214, 216, 222, ${textAlpha5 * 0.9})`;
@@ -573,7 +573,7 @@ export function MotionVideoStudio() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `Lucent-TikTok-Apple-Ad-${Date.now()}.${mimeType.includes("mp4") ? "mp4" : "webm"}`;
+      a.download = `Prisma-TikTok-Apple-Ad-${Date.now()}.${mimeType.includes("mp4") ? "mp4" : "webm"}`;
       a.click();
       URL.revokeObjectURL(url);
       setIsRecording(false);
@@ -607,7 +607,7 @@ export function MotionVideoStudio() {
             <Sparkles className="h-5 w-5 text-black" />
           </div>
           <div>
-            <h1 className="text-sm font-semibold tracking-tight">Lucent Motion Studio</h1>
+            <h1 className="text-sm font-semibold tracking-tight">Prisma Motion Studio</h1>
             <p className="text-[11px] text-white/50">TikTok 15s Product Reveal · 1080×1920 @ 60 FPS</p>
           </div>
         </div>
@@ -924,7 +924,7 @@ function drawDockWithWidgets(
 const brandIcon = new Image();
 brandIcon.src = "/favicon.svg";
 
-function drawLucentIcon(
+function drawPrismaIcon(
   ctx: CanvasRenderingContext2D,
   cx: number,
   cy: number,

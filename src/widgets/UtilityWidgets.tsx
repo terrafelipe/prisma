@@ -24,7 +24,7 @@ import { useI18n, type TranslationKey } from "../i18n";
 import { clamp, formatClock, formatDateTime, formatFullDate, formatMediumDate, formatNumericDate, formatTime, formatTimeSeconds } from "../lib/format";
 import { errorMessage, ipc } from "../lib/ipc";
 import { useLocalState, useNow, useSettings } from "../lib/hooks";
-import type { Todo, WidgetProps } from "../types/lucent";
+import type { Todo, WidgetProps } from "../types/prisma";
 
 // ---------------------------------------------------------------- Pomodoro
 
@@ -152,7 +152,7 @@ export function StopwatchWidget({ span, instance, preview }: WidgetProps) {
 
 const SAMPLE_TODO_KEYS: TranslationKey[] = ["todos.sample1", "todos.sample2", "todos.sample3"];
 const SAMPLE_TODOS: Todo[] = [
-  { id: 1, listId: "", text: "Ship Lucent", done: false, position: 0, createdAt: 0 },
+  { id: 1, listId: "", text: "Ship Prisma", done: false, position: 0, createdAt: 0 },
   { id: 2, listId: "", text: "Reply to design feedback", done: false, position: 1, createdAt: 0 },
   { id: 3, listId: "", text: "Book flights", done: true, position: 2, createdAt: 0 },
 ];

@@ -16,12 +16,12 @@ import { clamp, formatClock } from "../lib/format";
 import { broadcast, errorMessage, ipc, subscribe } from "../lib/ipc";
 import { useAmbientColors } from "../lib/useAmbient";
 import { useMedia, useNow, usePreview } from "../lib/hooks";
-import type { AppAudio, MediaState, WidgetProps } from "../types/lucent";
+import type { AppAudio, MediaState, WidgetProps } from "../types/prisma";
 import { wheelStep } from "./VolumeWidget";
 import { exeKey } from "../lib/dockApps";
 
 // Detached state + floating window position, shared by the dock and the mini-player window (same origin).
-// Pre-rename localStorage keys, kept so the mini player keeps its place after the Lucent rename.
+// Pre-rename localStorage keys, kept so the mini player keeps its place after the Prisma rename.
 const DETACHED_KEY = "winglass.miniPlayer";
 const POSITION_KEY = "winglass.miniPlayer.position";
 /** Logical size of the floating player, the same as `modal_spec("mini-player")` in window_manager.rs. */

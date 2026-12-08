@@ -472,7 +472,7 @@ pub fn set_dock_hidden(hidden: bool) {
 
 pub fn start(app: AppHandle) {
     std::thread::Builder::new()
-        .name("lucent-telemetry".into())
+        .name("prisma-telemetry".into())
         .spawn(move || {
             let _ = THREAD.set(std::thread::current());
             unsafe {

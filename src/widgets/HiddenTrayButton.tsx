@@ -1,12 +1,12 @@
 // « Afficher les icônes cachées »: one rounded glass tile with a chevron (^ docked at the bottom, v at
 // the top), directly left of the clock tile. No tray icon lives in the bar itself; the chevron opens
-// a dark frosted card floating 10px above it with every notification-area app, lucent included,
+// a dark frosted card floating 10px above it with every notification-area app, prisma included,
 // in a 5-column grid of crisp icons (name tooltip on hover).
 //
-// Left click opens / restores the app. Right click opens lucent's own glass menu (app icon + name,
+// Left click opens / restores the app. Right click opens prisma's own glass menu (app icon + name,
 // Ouvrir · Paramètres · Quitter). Everything acts on the application itself (win32/tray_icons.rs):
-// the Windows taskbar, its tray and its overflow flyout are never shown or clicked. lucent's own
-// entry opens lucent's Settings modal or runs the restore-taskbar-and-quit path.
+// the Windows taskbar, its tray and its overflow flyout are never shown or clicked. prisma's own
+// entry opens prisma's Settings modal or runs the restore-taskbar-and-quit path.
 
 import { AppWindow, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ExternalLink, Power, Settings, type LucideIcon } from "lucide-react";
 import { createPortal } from "react-dom";
@@ -18,10 +18,10 @@ import { useI18n } from "../i18n";
 import { useCapture } from "../lib/hitRegions";
 import { errorMessage, ipc } from "../lib/ipc";
 import { usePreview } from "../lib/hooks";
-import type { TrayAction, TrayIcon, WidgetProps } from "../types/lucent";
+import type { TrayAction, TrayIcon, WidgetProps } from "../types/prisma";
 
 const SAMPLE: TrayIcon[] = [
-  { id: "s0", name: "Lucent", exe: "", iconPng: null, isHiddenOverflow: true, isSelf: true },
+  { id: "s0", name: "Prisma", exe: "", iconPng: null, isHiddenOverflow: true, isSelf: true },
   { id: "s1", name: "Riot Client", exe: "", iconPng: null, isHiddenOverflow: true, isSelf: false },
   { id: "s2", name: "Discord", exe: "", iconPng: null, isHiddenOverflow: true, isSelf: false },
   { id: "s3", name: "AMD Software", exe: "", iconPng: null, isHiddenOverflow: true, isSelf: false },
@@ -291,7 +291,7 @@ export function HiddenTrayButton({ preview: previewProp }: WidgetProps) {
                     run(icon, "open");
                   }}
                   onContextMenu={(e) => {
-                    // lucent's own menu for the app, never the Windows tray.
+                    // prisma's own menu for the app, never the Windows tray.
                     e.preventDefault();
                     e.stopPropagation();
                     // The card stays open under the menu: quitting several apps in a row.

@@ -1,4 +1,4 @@
-//! « Signaler un bug »: a snapshot of Lucent's state and of the PC, taken the moment it is asked for. Ctrl+Alt+Shift+B
+//! « Signaler un bug »: a snapshot of Prisma's state and of the PC, taken the moment it is asked for. Ctrl+Alt+Shift+B
 //! takes it before Settings opens, so a stuck auto-hide or a window eating clicks is caught as it is. Nothing is ever
 //! sent: the user previews it, then copies it into a GitHub issue or saves it. The user-profile path, the user name and
 //! anything that looks like a key or a token are masked here (`sanitize`), before the UI or a file sees it.
@@ -42,7 +42,7 @@ pub fn note(source: &str, level: &str, message: &str) {
     ring.push_back(json!({ "at": chrono::Local::now().format("%H:%M:%S").to_string(), "source": source, "level": level, "message": message }));
 }
 
-/// One of Lucent's own actions, for the report's « what happened before » trail (memory only, the last 50; a repeat of
+/// One of Prisma's own actions, for the report's « what happened before » trail (memory only, the last 50; a repeat of
 /// the last one counts up). Only code names: never keystrokes, window titles or other apps' content.
 /// `source`: a window label for clicks / menus, "settings", "winkey", "hotkey", or "system" for state changes.
 pub fn action(source: &str, what: &str) {
@@ -224,9 +224,9 @@ fn monitors() -> Vec<Value> {
     out
 }
 
-/// Last lines of `%APPDATA%\lucent\exit.log` (quits, panics, DXGI failures, watchdog notes).
+/// Last lines of `%APPDATA%\prisma\exit.log` (quits, panics, DXGI failures, watchdog notes).
 fn exit_log_tail(lines: usize) -> Vec<String> {
-    let Some(path) = std::env::var_os("APPDATA").map(|a| std::path::PathBuf::from(a).join("lucent").join("exit.log")) else { return Vec::new() };
+    let Some(path) = std::env::var_os("APPDATA").map(|a| std::path::PathBuf::from(a).join("prisma").join("exit.log")) else { return Vec::new() };
     let text = std::fs::read_to_string(path).unwrap_or_default();
     let all: Vec<&str> = text.lines().collect();
     all[all.len().saturating_sub(lines)..].iter().map(|l| l.to_string()).collect()
@@ -257,7 +257,7 @@ pub fn capture(app: &AppHandle, trigger: &str) -> Value {
     let mut snapshot = json!({
         "capturedAt": chrono::Local::now().format("%Y-%m-%d %H:%M:%S %:z").to_string(),
         "trigger": trigger,
-        "lucent": {
+        "prisma": {
             "version": app.package_info().version.to_string(),
             "build": if cfg!(debug_assertions) { "debug" } else { "release" },
             "arch": std::env::consts::ARCH,
@@ -309,7 +309,7 @@ pub fn snapshot_for_page(app: &AppHandle, trigger: &str) -> Value {
 /// Writes the report (already sanitized, plus the user's own text) to Downloads and shows it in Explorer.
 pub fn save(report: &str) -> Result<String, String> {
     let dir = dirs_downloads().ok_or("no Downloads folder")?;
-    let path = dir.join(format!("lucent-bug-report-{}.md", chrono::Local::now().format("%Y%m%d-%H%M%S")));
+    let path = dir.join(format!("prisma-bug-report-{}.md", chrono::Local::now().format("%Y%m%d-%H%M%S")));
     let profile = std::env::var("USERPROFILE").ok();
     let user = std::env::var("USERNAME").ok();
     std::fs::write(&path, sanitize(report, profile.as_deref(), user.as_deref())).map_err(|e| e.to_string())?;

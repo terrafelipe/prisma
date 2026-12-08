@@ -231,7 +231,7 @@ def main() -> None:
         write(theme, im)
         print(theme, "#%02X%02X%02X" % tile_colour(im))
     # Beige keeps its original icon files; only its capsule layer is made here.
-    beige = Image.open(ROOT / "design" / "logo" / "lucent-icon-1024.png").convert("RGBA")
+    beige = Image.open(ROOT / "design" / "logo" / "prisma-icon-1024.png").convert("RGBA")
     resize(capsule_layer(beige), (256, 256)).save(ROOT / "public" / "app-icons" / "beige-capsule.png")
 
 

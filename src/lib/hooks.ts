@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { getHub, setHub, useHub } from "../engine/DataHub";
 import { SAMPLE_MEDIA, SAMPLE_PROVIDER_DATA, sampleTelemetry } from "../widgets/samples";
 import { ipc } from "./ipc";
-import type { MediaState, ProviderId, ProviderResult, Settings, TelemetrySample } from "../types/lucent";
+import type { MediaState, ProviderId, ProviderResult, Settings, TelemetrySample } from "../types/prisma";
 
 /** True inside the widget picker: hooks fall back to sample data so previews are never empty. */
 export const PreviewContext = createContext(false);
@@ -120,7 +120,7 @@ export function useMedia(): MediaState {
 }
 
 /** Persisted per-widget UI state (pomodoro progress, stopwatch, etc.).
- *  Existing keys keep their `winglass.` prefix: renaming one would drop the state saved before the Lucent rename. */
+ *  Existing keys keep their `winglass.` prefix: renaming one would drop the state saved before the Prisma rename. */
 export function useLocalState<T>(key: string, initial: T): [T, (v: T | ((p: T) => T)) => void] {
   const [value, setValue] = useState<T>(() => {
     try {

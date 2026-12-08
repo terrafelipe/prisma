@@ -1,4 +1,4 @@
-//! Drag files out of Lucent (Shelf items) into Explorer, the desktop or any app, as a real Windows file drag.
+//! Drag files out of Prisma (Shelf items) into Explorer, the desktop or any app, as a real Windows file drag.
 //!
 //! The shell builds the data object (`IShellItemArray` -> `BHID_DataObject`: CF_HDROP plus the shell formats, so
 //! Explorer copies / moves and chat apps attach), and OLE runs the drag loop (`DoDragDrop`) on its own STA thread.
@@ -37,7 +37,7 @@ pub fn start(paths: Vec<String>) -> Result<(), String> {
         return Err("nothing to drag".into());
     }
     std::thread::Builder::new()
-        .name("lucent-file-drag".into())
+        .name("prisma-file-drag".into())
         .spawn(move || {
             if let Err(err) = run(&paths) {
                 super::exit_log(&format!("file drag failed: {err}"));

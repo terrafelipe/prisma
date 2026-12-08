@@ -39,7 +39,7 @@ import { clamp } from "../lib/format";
 import { useAmbientColors } from "../lib/useAmbient";
 import { getWidget, sanitizeLayout, widgetName } from "../widgets/WidgetRegistry";
 import { SearchWidget } from "../widgets/SearchWidget";
-import type { LayoutItem, Span } from "../types/lucent";
+import type { LayoutItem, Span } from "../types/prisma";
 import { isRtl } from "../lib/rtl";
 
 const SPRING = "transform 280ms cubic-bezier(0.2, 0.9, 0.3, 1.15)";

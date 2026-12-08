@@ -10,7 +10,7 @@ import { formatFullDate, formatTime } from "../lib/format";
 import { errorMessage, ipc } from "../lib/ipc";
 import { patchSettings, useNow, usePreview, useProvider, useSettings } from "../lib/hooks";
 import { PHASE_TINT, countdown, localDay, nextPrayer, prayerPhase, prayerSlots, type PrayerSlot } from "../lib/prayer";
-import type { GeoPlace, Mosque, PrayerData, PrayerKey, PrayerSettings, WidgetProps } from "../types/lucent";
+import type { GeoPlace, Mosque, PrayerData, PrayerKey, PrayerSettings, WidgetProps } from "../types/prisma";
 
 export const PRAYER_METHODS: Array<{ id: number; label: string }> = [
   { id: 3, label: "MWL" },

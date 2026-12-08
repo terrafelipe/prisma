@@ -1,6 +1,6 @@
 // Surface themes + size presets, applied as CSS custom properties on <html>.
 
-import type { GlassTint, SizePreset, SizeTokens, ThemeId, ThemeTokens } from "../types/lucent";
+import type { GlassTint, SizePreset, SizeTokens, ThemeId, ThemeTokens } from "../types/prisma";
 
 /**
  * A matte bar in the tile colour of one app-icon render (printed by scripts/gen-app-icons.py), built like Beige:
@@ -87,7 +87,7 @@ export const THEMES: Record<ThemeId, ThemeTokens> = {
     shadow: "0 8px 28px rgb(0 0 0 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.85)",
     usesGlassShader: false,
   },
-  // Beige: the original Lucent icon's tile colour (median of the tile, #F0EBE4), warm dark ink.
+  // Beige: the original Prisma icon's tile colour (median of the tile, #F0EBE4), warm dark ink.
   beige: {
     id: "beige",
     scheme: "light",
@@ -205,7 +205,7 @@ export const THEME_ORDER: ThemeId[] = [
 /** Themes with their own app icon (beige = the original). PNGs in public/app-icons, made by scripts/gen-app-icons.py. */
 export const APP_ICON_THEMES: ThemeId[] = ["beige", "obsidian", "cobalt", "purple", "teal", "frost", "rose", "orange", "cerulean", "black"];
 
-/** The in-app Lucent mark for `theme`; the glass and other themes get beige (the Rust side does the same). */
+/** The in-app Prisma mark for `theme`; the glass and other themes get beige (the Rust side does the same). */
 export const appIconUrl = (theme: string | undefined): string =>
   `/app-icons/${APP_ICON_THEMES.includes(theme as ThemeId) ? theme : "beige"}.png`;
 

@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <title>Lucent</title>
-  <!-- Liquid-Glass Capsule: vector twin of the app icon (raster master: design/logo/lucent-icon-1024.png,
-       every size generated with `npx tauri icon design/logo/lucent-icon-1024.png`). -->
+  <title>Prisma</title>
+  <!-- Liquid-Glass Capsule: vector twin of the app icon (raster master: design/logo/prisma-icon-1024.png,
+       every size generated with `npx tauri icon design/logo/prisma-icon-1024.png`). -->
   <defs>
     <linearGradient id="tile" x1="0" y1="0" x2="0.15" y2="1">
       <stop offset="0" stop-color="#f8f5f1"/>

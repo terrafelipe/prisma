@@ -84,7 +84,7 @@ export function PanelBackdrop(props: { onState: (state: BackdropState) => void }
         }
         fetched = seq;
       } catch (err) {
-        console.warn("[lucent] settings backdrop fetch failed", err);
+        console.warn("[prisma] settings backdrop fetch failed", err);
       } finally {
         inflight = false;
         if (wanted !== fetched) void pull();

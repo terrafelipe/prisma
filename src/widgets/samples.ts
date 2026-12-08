@@ -15,7 +15,7 @@ import type {
   SocialData,
   TelemetrySample,
   WeatherData,
-} from "../types/lucent";
+} from "../types/prisma";
 
 const hours = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
 
@@ -73,10 +73,10 @@ export const SAMPLE_PROVIDER_DATA: Partial<Record<ProviderId, unknown>> = {
   dodo: revenue("Dodo Payments", 1180),
   datafast: revenue("DataFast", 2980),
   gmail: { unread: 4, today: 9, account: "you@example.com" } satisfies GmailData,
-  x: social("@lucent", 12480, 37),
-  youtube: social("lucent", 48210, 112, "subscribers"),
-  instagram: social("@lucent", 9031, 14),
-  tiktok: social("@lucent", 23640, 85),
+  x: social("@prisma", 12480, 37),
+  youtube: social("prisma", 48210, 112, "subscribers"),
+  instagram: social("@prisma", 9031, 14),
+  tiktok: social("@prisma", 23640, 85),
   github: {
     login: "octocat",
     weeks: Array.from({ length: 52 }, (_, w) =>
@@ -90,7 +90,7 @@ export const SAMPLE_PROVIDER_DATA: Partial<Record<ProviderId, unknown>> = {
     notifications: 7,
     notificationsMore: false,
   } satisfies GithubData,
-  leetcode: { username: "lucent", solved: 412, easy: 160, medium: 210, hard: 42, streak: 14, maxStreak: 61 } satisfies LeetcodeData,
+  leetcode: { username: "prisma", solved: 412, easy: 160, medium: 210, hard: 42, streak: 14, maxStreak: 61 } satisfies LeetcodeData,
   api_counter: { value: 128_400, deltaToday: 2314, label: "API calls" } satisfies ApiCounterData,
   weather: {
     city: "New York",

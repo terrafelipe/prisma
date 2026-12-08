@@ -1,6 +1,6 @@
 //! « Bluetooth … » list (Start menu quick settings, Quick Toggles flyout): paired Bluetooth Classic and LE devices with
 //! their connection state and kind (from their device nodes, instant), then the unpaired ones Windows sees nearby
-//! (association-endpoint watcher, a few seconds). A nearby device can be paired from Lucent (`pair`, no-PIN pairing; one that
+//! (association-endpoint watcher, a few seconds). A nearby device can be paired from Prisma (`pair`, no-PIN pairing; one that
 //! needs a PIN fails and the UI opens Windows' page). Windows has no public API to connect / disconnect a paired
 //! device for another app: a click opens Windows' Bluetooth page. Battery levels are not exposed by a documented endpoint property, so none is shown.
 
@@ -143,7 +143,7 @@ pub fn nearby() -> Result<Vec<BtDevice>, String> {
     })
 }
 
-/// Pairs a nearby device (no-PIN pairing). `Err("pin")` when it needs a PIN or a confirmation Lucent cannot show:
+/// Pairs a nearby device (no-PIN pairing). `Err("pin")` when it needs a PIN or a confirmation Prisma cannot show:
 /// the UI then opens Windows' Bluetooth page.
 pub fn pair(id: &str) -> Result<(), String> {
     use windows::Devices::Enumeration::DevicePairingResultStatus as S;

@@ -1,11 +1,11 @@
-// Recipes (`.lucent-recipe.json`): a dock layout + appearance settings in one shareable file.
+// Recipes (`.prisma-recipe.json`): a dock layout + appearance settings in one shareable file.
 // Imported files are untrusted: only whitelisted settings with the right type and range are taken,
 // unknown widgets / spans are dropped, and nothing else in the file (accounts, paths, secrets) is read.
 // Pure module (no React, no IPC) so the self-check can run it: node scripts/check-recipes.mjs
 
-import type { DockPosition, GlassTint, LayoutItem, Settings, SizePreset, Span, ThemeId } from "../types/lucent";
+import type { DockPosition, GlassTint, LayoutItem, Settings, SizePreset, Span, ThemeId } from "../types/prisma";
 
-export const RECIPE_FORMAT = "lucent-recipe";
+export const RECIPE_FORMAT = "prisma-recipe";
 /** Files exported under the former names (WinGloss, WinGlass) still import. */
 const LEGACY_RECIPE_FORMATS: readonly unknown[] = ["wingloss-recipe", "winglass-recipe"];
 export const RECIPE_VERSION = 1;

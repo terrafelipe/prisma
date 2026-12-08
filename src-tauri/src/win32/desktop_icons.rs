@@ -1,6 +1,6 @@
 //! Desktop icon positions kept across a taskbar auto-hide change. Hiding or restoring the taskbar resizes the work
 //! area, and Explorer then re-flows the desktop icons into the new space (reported: shortcuts shuffled on every
-//! Lucent start). The positions are read just before the change and written back once Explorer has re-flowed.
+//! Prisma start). The positions are read just before the change and written back once Explorer has re-flowed.
 //! Through the shell's own desktop view (`IShellWindows` -> `IFolderView`), never Explorer's memory. With « Auto
 //! arrange icons » on, Explorer places them itself and nothing is written.
 
@@ -22,7 +22,7 @@ pub struct Layout {
 /// Runs `f` on a fresh STA thread with the desktop's folder view (COM objects never cross threads).
 fn on_desktop<T: Send + 'static>(f: impl FnOnce(&IFolderView) -> Option<T> + Send + 'static) -> Option<T> {
     std::thread::Builder::new()
-        .name("lucent-desktop-icons".into())
+        .name("prisma-desktop-icons".into())
         .spawn(move || unsafe {
             if CoInitializeEx(None, COINIT_APARTMENTTHREADED).is_err() {
                 return None;

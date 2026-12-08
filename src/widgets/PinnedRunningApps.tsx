@@ -4,7 +4,7 @@
 // Wheel over a running app: that app's mixer volume (`appVolumeStep` per notch) with a "45 %" chip.
 // Hover a running app: live window previews (WindowPreviewCard).
 // Drop files from Explorer on an icon: open them with that app (`open_files_with`).
-// Right-click: Open / Run as administrator / browser profiles / close windows · Pin to / Unpin from Lucent. Order is stable: pins first (their saved
+// Right-click: Open / Run as administrator / browser profiles / close windows · Pin to / Unpin from Prisma. Order is stable: pins first (their saved
 // order), then unpinned apps in launch order (backend `LAUNCH_ORDER`); focus only moves the indicator.
 // Drag an icon sideways to move it (`appOrder` in settings, RTL-aware); `appsMax` caps how many are shown.
 
@@ -22,7 +22,7 @@ import { patchSettings, usePreview, useSettings } from "../lib/hooks";
 import { exeKey, moveId, orderApps, stepVolume } from "../lib/dockApps";
 import { pushDragCapture } from "../lib/hitRegions";
 import { isRtl } from "../lib/rtl";
-import type { AppAudio, AppEntry, BrowserProfile, RecentItem, WidgetProps } from "../types/lucent";
+import type { AppAudio, AppEntry, BrowserProfile, RecentItem, WidgetProps } from "../types/prisma";
 
 /** Successful icons only; misses are retried (the backend may be busy or the file still loading). */
 const iconCache = new Map<string, string>();
@@ -284,7 +284,7 @@ function AppButton(props: {
           disabled: !app.launchPath,
           onSelect: () => app.launchPath && ipc.pinApp(app.launchPath, app.name, app.iconKey).then(onChanged, (e) => onError(errorMessage(e))),
         },
-    // Any program, not only the ones Lucent found: Windows' open dialog (.exe / .lnk).
+    // Any program, not only the ones Prisma found: Windows' open dialog (.exe / .lnk).
     {
       id: "add-app",
       label: t("apps.addApp"),

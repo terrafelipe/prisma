@@ -49,11 +49,11 @@ function DockWindow() {
   // « CSS personnalisé » (#15): the user's own rules, after every built-in style so they win at equal specificity.
   const customCss = settings?.customCss ?? "";
   useEffect(() => {
-    let style = document.getElementById("lucent-custom-css");
+    let style = document.getElementById("prisma-custom-css");
     if (!customCss) return void style?.remove();
     if (!style) {
       style = document.createElement("style");
-      style.id = "lucent-custom-css";
+      style.id = "prisma-custom-css";
       document.head.appendChild(style);
     }
     style.textContent = customCss;
@@ -136,12 +136,12 @@ export default function App() {
     // The backend keeps dock/toast hidden until the page is up (a cold WebView2 at boot would show
     // opaque rectangles). Not rAF: a hidden webview never draws a frame.
     if (kind === "dock" || kind === "toast") void ipc.overlayReady().catch(() => {});
-    // Native context menu would look foreign in every lucent window.
+    // Native context menu would look foreign in every prisma window.
     const block = (e: MouseEvent) => {
       if (!(e.target as HTMLElement).closest("input, textarea")) e.preventDefault();
     };
     window.addEventListener("contextmenu", block);
-    // Overlays: Lucent's own hover label instead of WebView2's tooltip window (#32).
+    // Overlays: Prisma's own hover label instead of WebView2's tooltip window (#32).
     const stopTips = kind === "dock" || kind === "toast" ? installTooltips() : undefined;
     const stopErrors = installErrorReporter();
     const stopTrail = kind === "dock" ? installActivityTrail() : undefined;

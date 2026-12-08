@@ -55,12 +55,12 @@ pub enum SentinelEvent {
     TaskbarRecreated,
     /// A volume arrived or left (WM_DEVICECHANGE): the USB widget re-lists its drives.
     DevicesChanged,
-    /// The laptop panel's brightness changed outside Lucent (Fn keys, Windows' slider), in percent.
+    /// The laptop panel's brightness changed outside Prisma (Fn keys, Windows' slider), in percent.
     BrightnessChanged(u32),
     ForegroundChanged(isize),
-    /// Alt+Space (`searchHotkey`): open Lucent search.
+    /// Alt+Space (`searchHotkey`): open Prisma search.
     SearchHotkey,
-    /// Ctrl+Alt+Shift+B: snapshot Lucent's state, then open the bug report.
+    /// Ctrl+Alt+Shift+B: snapshot Prisma's state, then open the bug report.
     BugReportHotkey,
 }
 
@@ -121,7 +121,7 @@ fn apply_search_hotkey(hwnd: HWND, on: bool) {
     SEARCH_STATE.store(state, Ordering::SeqCst);
 }
 
-/// Last foreground window that does not belong to lucent.
+/// Last foreground window that does not belong to prisma.
 pub fn last_external_foreground() -> isize {
     LAST_EXTERNAL_FOREGROUND.load(Ordering::SeqCst)
 }
@@ -201,7 +201,7 @@ unsafe extern "system" fn foreground_hook(
     _thread: u32,
     _time: u32,
 ) {
-    // OBJID_WINDOW == 0; WINEVENT_SKIPOWNPROCESS already filters lucent's own windows.
+    // OBJID_WINDOW == 0; WINEVENT_SKIPOWNPROCESS already filters prisma's own windows.
     if id_object == 0 && !hwnd.is_invalid() {
         LAST_EXTERNAL_FOREGROUND.store(hwnd.0 as isize, Ordering::SeqCst);
         dispatch(SentinelEvent::ForegroundChanged(hwnd.0 as isize));
@@ -224,10 +224,10 @@ pub fn stop() {
 pub fn start(callback: Callback) {
     let _ = CALLBACK.set(callback);
     std::thread::Builder::new()
-        .name("lucent-sentinel".into())
+        .name("prisma-sentinel".into())
         .spawn(|| unsafe {
             let instance = GetModuleHandleW(None).unwrap_or_default();
-            let class_name = w!("LucentSentinelWindow");
+            let class_name = w!("PrismaSentinelWindow");
             let wc = WNDCLASSW {
                 lpfnWndProc: Some(wnd_proc),
                 hInstance: instance.into(),
@@ -244,7 +244,7 @@ pub fn start(callback: Callback) {
             let hwnd = match CreateWindowExW(
                 WS_EX_TOOLWINDOW | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE,
                 class_name,
-                w!("lucent sentinel"),
+                w!("prisma sentinel"),
                 WS_POPUP,
                 -32000,
                 -32000,
@@ -257,7 +257,7 @@ pub fn start(callback: Callback) {
             ) {
                 Ok(h) => h,
                 Err(err) => {
-                    eprintln!("[lucent] sentinel window creation failed: {err}");
+                    eprintln!("[prisma] sentinel window creation failed: {err}");
                     return;
                 }
             };
@@ -271,11 +271,11 @@ pub fn start(callback: Callback) {
                 MOD_CONTROL | MOD_ALT | MOD_SHIFT | MOD_NOREPEAT,
                 u32::from(b'R'),
             ) {
-                eprintln!("[lucent] could not register Ctrl+Alt+Shift+R: {err}");
+                eprintln!("[prisma] could not register Ctrl+Alt+Shift+R: {err}");
             }
             // Bug report: snapshot taken on the press, before anything opens (a glitch is still on screen).
             if let Err(err) = RegisterHotKey(Some(hwnd), HOTKEY_REPORT_ID, MOD_CONTROL | MOD_ALT | MOD_SHIFT | MOD_NOREPEAT, u32::from(b'B')) {
-                eprintln!("[lucent] could not register Ctrl+Alt+Shift+B: {err}");
+                eprintln!("[prisma] could not register Ctrl+Alt+Shift+B: {err}");
             }
 
             // Out of context: Windows posts the event to this thread's queue, nothing is loaded

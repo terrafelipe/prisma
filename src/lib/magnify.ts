@@ -1,4 +1,4 @@
-import type { DockPosition } from "../types/lucent";
+import type { DockPosition } from "../types/prisma";
 
 // iOS 26-style dock magnification for icon strips (pinned & running apps).
 //

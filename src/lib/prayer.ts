@@ -1,6 +1,6 @@
 // « Heures de prière »: turns the backend's "HH:MM" schedule (today + tomorrow) into dated slots.
 
-import type { PrayerData, PrayerKey } from "../types/lucent";
+import type { PrayerData, PrayerKey } from "../types/prisma";
 
 export const PRAYER_KEYS: PrayerKey[] = ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"];
 

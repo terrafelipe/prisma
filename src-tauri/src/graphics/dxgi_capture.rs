@@ -304,7 +304,7 @@ pub fn set_extra_rect(app: &AppHandle, label: &str, hwnd: isize, rect: RECT) {
     map.insert(label.to_string(), slot.clone());
     drop(map);
     let (app, label) = (app.clone(), label.to_string());
-    let _ = std::thread::Builder::new().name(format!("lucent-dxgi-{label}")).spawn(move || extra_loop(app, label, slot));
+    let _ = std::thread::Builder::new().name(format!("prisma-dxgi-{label}")).spawn(move || extra_loop(app, label, slot));
 }
 
 /// Run `f` on an extra dock's latest frame, if there is one.
@@ -813,7 +813,7 @@ fn cursor_pos() -> Option<(i32, i32)> {
 
 pub fn start(app: AppHandle) {
     std::thread::Builder::new()
-        .name("lucent-dxgi".into())
+        .name("prisma-dxgi".into())
         .spawn(move || {
             let mut capture: Option<Capture> = None;
             let mut last_panel = Instant::now() - PANEL_MIN_INTERVAL;

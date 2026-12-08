@@ -76,7 +76,7 @@ pub(crate) struct RawWindow {
     pub app_id: Option<String>,
 }
 
-/// One Lucent pin, in dock order. Persisted as JSON in `kv.pinned_apps`.
+/// One Prisma pin, in dock order. Persisted as JSON in `kv.pinned_apps`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Pin {
@@ -145,11 +145,11 @@ type StaJob = Box<dyn FnOnce() + Send>;
 static STA: Lazy<Mutex<std::sync::mpsc::Sender<StaJob>>> = Lazy::new(|| {
     let (tx, rx) = std::sync::mpsc::channel::<StaJob>();
     std::thread::Builder::new()
-        .name("lucent-shell-sta".into())
+        .name("prisma-shell-sta".into())
         .spawn(move || {
             let hr = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
             if hr.is_err() && hr != RPC_E_CHANGED_MODE {
-                eprintln!("[lucent] shell STA init failed: {hr:?}");
+                eprintln!("[prisma] shell STA init failed: {hr:?}");
             }
             for job in rx {
                 job();
@@ -896,7 +896,7 @@ fn shell_image_png(parsing_name: &str) -> Option<Vec<u8>> {
     }
 }
 
-/// `%APPDATA%\lucent\icon_cache\<fnv64(key + mtime)>.png`: launcher icons survive restarts. A file
+/// `%APPDATA%\prisma\icon_cache\<fnv64(key + mtime)>.png`: launcher icons survive restarts. A file
 /// key includes its modification time, so a reinstalled app's new icon is picked up.
 fn disk_icon_path(key: &str) -> Option<PathBuf> {
     let mtime = std::fs::metadata(key)
@@ -1258,7 +1258,7 @@ fn on_launch_thread(job: impl FnOnce() -> Result<(), String> + Send + 'static) -
     // Own STA thread: ShellExecute wants an STA, and a UAC prompt can hold the call for as long as
     // the user takes (the shared shell STA would time out and block icon extraction meanwhile).
     std::thread::Builder::new()
-        .name("lucent-launch".into())
+        .name("prisma-launch".into())
         .spawn(move || {
             let hr = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
             let out = job();
@@ -1368,7 +1368,7 @@ pub fn shell_open(target: &str, args: Option<&str>) -> Result<(), String> {
 /// "runas" (UAC prompt), `show` is SW_HIDE for console tools such as shutdown.exe.
 pub fn shell_exec_sta(verb: &'static str, target: &'static str, args: Option<&'static str>, show: SHOW_WINDOW_CMD) -> Result<(), String> {
     std::thread::Builder::new()
-        .name("lucent-winx".into())
+        .name("prisma-winx".into())
         .spawn(move || {
             unsafe {
                 let _ = AllowSetForegroundWindow(ASFW_ANY);
@@ -1451,7 +1451,7 @@ mod tests {
         assert!(parse_profiles("not json").is_empty());
         assert!(parse_profiles("{}").is_empty());
 
-        let data = std::env::temp_dir().join(format!("lucent-profiles-{}", std::process::id()));
+        let data = std::env::temp_dir().join(format!("prisma-profiles-{}", std::process::id()));
         std::fs::create_dir_all(data.join("Profile 1")).unwrap();
         assert_eq!(next_profile_dir(&data), "Profile 2");
         let _ = std::fs::remove_dir_all(&data);

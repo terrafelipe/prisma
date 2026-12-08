@@ -377,7 +377,7 @@ pub fn prepare(hwnd: HWND) {
     let key = hwnd.0 as isize;
     let cell = Arc::new(OnceLock::new());
     *PREPARED.lock() = Some((key, Instant::now(), cell.clone()));
-    let _ = std::thread::Builder::new().name("lucent-genie-snap".into()).spawn(move || {
+    let _ = std::thread::Builder::new().name("prisma-genie-snap".into()).spawn(move || {
         let _ = cell.set(super::genie_funnel::capture(HWND(key as *mut core::ffi::c_void), win));
     });
 }
@@ -509,7 +509,7 @@ fn spawn(hwnd: HWND, job: impl FnOnce(HWND) + Send + 'static) {
         job(HWND(key as *mut core::ffi::c_void));
         BUSY.lock().remove(&key);
     };
-    if std::thread::Builder::new().name("lucent-genie".into()).spawn(run).is_err() {
+    if std::thread::Builder::new().name("prisma-genie".into()).spawn(run).is_err() {
         BUSY.lock().remove(&key);
     }
 }
@@ -571,7 +571,7 @@ unsafe extern "system" fn overlay_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPA
 pub(crate) fn register_class() -> bool {
     static CLASS: Lazy<bool> = Lazy::new(|| unsafe {
         let instance = GetModuleHandleW(None).unwrap_or_default();
-        RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(overlay_proc), hInstance: instance.into(), lpszClassName: w!("LucentGenie"), ..Default::default() }) != 0
+        RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(overlay_proc), hInstance: instance.into(), lpszClassName: w!("PrismaGenie"), ..Default::default() }) != 0
     });
     *CLASS
 }
@@ -614,7 +614,7 @@ impl Overlay {
             let instance = GetModuleHandleW(None).ok()?;
             let hwnd = CreateWindowExW(
                 WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT | WS_EX_NOREDIRECTIONBITMAP,
-                w!("LucentGenie"),
+                w!("PrismaGenie"),
                 w!(""),
                 WS_POPUP,
                 l as i32,
@@ -854,7 +854,7 @@ pub fn set_title_bar_hook(enabled: bool) {
     if HOOK_THREAD.compare_exchange(0, HOOK_STARTING, Ordering::SeqCst, Ordering::SeqCst).is_err() {
         return;
     }
-    let spawned = std::thread::Builder::new().name("lucent-minbutton".into()).spawn(|| unsafe {
+    let spawned = std::thread::Builder::new().name("prisma-minbutton".into()).spawn(|| unsafe {
         use windows::Win32::System::Threading::GetCurrentThreadId;
         use windows::Win32::UI::WindowsAndMessaging::{GetMessageW, PM_NOREMOVE, SetWindowsHookExW, UnhookWindowsHookEx, WH_MOUSE_LL, WM_USER};
         // A message queue must exist before anyone can post WM_QUIT to this thread.
@@ -1015,7 +1015,7 @@ impl Freeze {
             // Same class as the strip overlay (registered by Overlay::new, which always runs first).
             let hwnd = CreateWindowExW(
                 WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT,
-                w!("LucentGenie"),
+                w!("PrismaGenie"),
                 w!(""),
                 WS_POPUP,
                 l,
@@ -1313,12 +1313,12 @@ mod tests {
             RegisterClassW(&WNDCLASSW {
                 lpfnWndProc: Some(test_proc),
                 hInstance: instance.into(),
-                lpszClassName: w!("LucentGenieTest"),
+                lpszClassName: w!("PrismaGenieTest"),
                 hbrBackground: HBRUSH((COLOR_HIGHLIGHT.0 + 1) as usize as *mut core::ffi::c_void),
                 ..Default::default()
             });
             let (sw, sh) = (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN));
-            let hwnd = CreateWindowExW(WINDOW_EX_STYLE(0), w!("LucentGenieTest"), w!("Genie test"), WS_OVERLAPPEDWINDOW | WS_VISIBLE, sw / 4, sh / 6, sw / 2, sh / 2, None, None, Some(instance.into()), None).unwrap();
+            let hwnd = CreateWindowExW(WINDOW_EX_STYLE(0), w!("PrismaGenieTest"), w!("Genie test"), WS_OVERLAPPEDWINDOW | WS_VISIBLE, sw / 4, sh / 6, sw / 2, sh / 2, None, None, Some(instance.into()), None).unwrap();
             pump(800);
             let icon = RECT { left: sw / 2 - 24, top: sh - 60, right: sw / 2 + 24, bottom: sh - 12 };
             println!("GENIE minimize start");

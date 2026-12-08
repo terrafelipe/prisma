@@ -275,7 +275,7 @@ impl Funnel {
             let instance = GetModuleHandleW(None).ok()?;
             CreateWindowExW(
                 WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT,
-                w!("LucentGenie"),
+                w!("PrismaGenie"),
                 w!(""),
                 WS_POPUP,
                 l,
@@ -472,7 +472,7 @@ pub fn preview(area: Rf, icon: Rf) {
     if RUNNING.swap(true, Ordering::SeqCst) {
         return;
     }
-    let spawned = std::thread::Builder::new().name("lucent-genie-preview".into()).spawn(move || {
+    let spawned = std::thread::Builder::new().name("prisma-genie-preview".into()).spawn(move || {
         unsafe {
             use windows::Win32::System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_HIGHEST};
             let _ = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
@@ -645,22 +645,22 @@ mod live {
         }
     }
 
-    /// Funnel on a throw-away window. `LUCENT_LIVE_X` = left edge of the screen to draw on (second
+    /// Funnel on a throw-away window. `PRISMA_LIVE_X` = left edge of the screen to draw on (second
     /// screen: -2560). Slow motion (3 s) with the per-frame cost printed.
     #[test]
     #[ignore = "draws on the real desktop"]
     fn live_funnel() {
-        let x0: i32 = std::env::var("LUCENT_LIVE_X").ok().and_then(|v| v.parse().ok()).unwrap_or(0);
+        let x0: i32 = std::env::var("PRISMA_LIVE_X").ok().and_then(|v| v.parse().ok()).unwrap_or(0);
         unsafe {
             let instance = GetModuleHandleW(None).unwrap();
             RegisterClassW(&WNDCLASSW {
                 lpfnWndProc: Some(proc_),
                 hInstance: instance.into(),
-                lpszClassName: w!("LucentFunnelTest"),
+                lpszClassName: w!("PrismaFunnelTest"),
                 hbrBackground: HBRUSH((COLOR_HIGHLIGHT.0 + 1) as usize as *mut core::ffi::c_void),
                 ..Default::default()
             });
-            let hwnd = CreateWindowExW(WS_EX_NOACTIVATE, w!("LucentFunnelTest"), w!("Funnel test"), WS_OVERLAPPEDWINDOW, x0 + 640, 200, 1280, 800, None, None, Some(instance.into()), None).unwrap();
+            let hwnd = CreateWindowExW(WS_EX_NOACTIVATE, w!("PrismaFunnelTest"), w!("Funnel test"), WS_OVERLAPPEDWINDOW, x0 + 640, 200, 1280, 800, None, None, Some(instance.into()), None).unwrap();
             // Never activated: the user may be playing on the main screen.
             let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
             pump(800);
@@ -680,8 +680,8 @@ mod live {
                 cost += t.elapsed();
                 frames += 1;
                 let _ = windows::Win32::Graphics::Dwm::DwmFlush();
-                // Two stills (mid-flight) for a visual check, when LUCENT_LIVE_PNG names a folder.
-                if let Ok(dir) = std::env::var("LUCENT_LIVE_PNG") {
+                // Two stills (mid-flight) for a visual check, when PRISMA_LIVE_PNG names a folder.
+                if let Ok(dir) = std::env::var("PRISMA_LIVE_PNG") {
                     for (i, at) in [1.2f32, 1.9].iter().enumerate() {
                         let k = start.elapsed().as_secs_f32();
                         if k >= *at && k < at + 0.012 {

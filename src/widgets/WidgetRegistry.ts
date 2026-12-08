@@ -47,7 +47,7 @@ import {
 } from "lucide-react";
 import type { I18n } from "../i18n";
 import { smartFilter } from "../lib/smartSearch";
-import type { Capability, LayoutItem, Span, WidgetCategory, WidgetDefinition } from "../types/lucent";
+import type { Capability, LayoutItem, Span, WidgetCategory, WidgetDefinition } from "../types/prisma";
 import { ChatGptWidget, ClaudeWidget, DeepSeekWidget, GeminiWidget, GlmWidget, GrokWidget } from "./AiUsageWidgets";
 import { CalendarWidget } from "./CalendarWidget";
 import { ApiCounterWidget, GithubWidget, LeetcodeWidget } from "./DevWidgets";

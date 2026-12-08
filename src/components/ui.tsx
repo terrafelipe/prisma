@@ -10,7 +10,7 @@ import { usePreview } from "../lib/hooks";
 import { useHub } from "../engine/DataHub";
 import { clamp } from "../lib/format";
 import { noteAction } from "../lib/reportErrors";
-import type { ProviderId, Span } from "../types/lucent";
+import type { ProviderId, Span } from "../types/prisma";
 
 export function spanCss(span: Span): CSSProperties {
   const units = span === "1x1" ? 1 : span === "2x1" ? 2 : span === "3x1" ? 3 : 0;

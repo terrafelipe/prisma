@@ -11,7 +11,7 @@ import { formatMoney, formatPercent, formatResetIn, formatTime, formatWeekdaySho
 import { ipc } from "../lib/ipc";
 import { useNow, usePreview, useProvider, useSettings } from "../lib/hooks";
 import { aiAlertLevel } from "../engine/AutomationEngine";
-import type { AiUsageData, ProviderId, UsageTier, WidgetProps } from "../types/lucent";
+import type { AiUsageData, ProviderId, UsageTier, WidgetProps } from "../types/prisma";
 
 const GREEN = "#22C55E";
 const CORAL = "#EF4444";

@@ -1,4 +1,4 @@
-// Integrated launcher: replaces the Windows Search (Win+S) overlay, which never opens over lucent.
+// Integrated launcher: replaces the Windows Search (Win+S) overlay, which never opens over prisma.
 // The backend indexes Start Menu / Desktop shortcuts and App Paths executables
 // (`search_installed_apps`, fuzzy + prefix: "riot" -> Client Riot, VALORANT, League of Legends);
 // results render in a frosted popover directly above (or below, top dock) the search card.
@@ -25,7 +25,7 @@ import { fold } from "../lib/smartSearch";
 import { useSettings } from "../lib/hooks";
 import { canElevate, errorMessage, ipc, isExtraDock, subscribe, acquireWinKey } from "../lib/ipc";
 import { uninstallItem } from "../lib/uninstall";
-import type { AppEntry, AppHit, ClipItem, HungApp, PathHit, WidgetProps } from "../types/lucent";
+import type { AppEntry, AppHit, ClipItem, HungApp, PathHit, WidgetProps } from "../types/prisma";
 
 type ActionId = "lock" | "sleep" | "restart" | "shutdown" | "new-desktop";
 
@@ -109,7 +109,7 @@ export function SearchWidget({ span, preview, palette }: WidgetProps & { palette
   /** 1x1: the flyout (with the input) is open. */
   const [expanded, setExpanded] = useState(isPalette);
   const settings = useSettings();
-  // The Lucent menu takes the Windows key when both are on.
+  // The Prisma menu takes the Windows key when both are on.
   const winKey = settings?.winKeySearch === true && settings.winKeyMenu !== true;
 
   useEffect(() => (preview || isPalette || isExtraDock || !winKey ? undefined : acquireWinKey()), [preview, isPalette, winKey]);

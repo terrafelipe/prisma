@@ -6,7 +6,7 @@
 //!   dock window's popover space, and only while the dock stays on screen (no auto-hide).
 //! * Every appbar is removed by `release_all`, called from `taskbar::restore` (every exit path, the emergency hotkey,
 //!   session end, panics). It is lock-free: the registered windows sit in atomics.
-//! * Their handles are mirrored to `%APPDATA%\lucent\appbars.json`; the guardian removes them after a hard kill
+//! * Their handles are mirrored to `%APPDATA%\prisma\appbars.json`; the guardian removes them after a hard kill
 //!   (Explorer keeps a dead appbar's band otherwise), and so does the next launch.
 //!
 //! One appbar per docked monitor, each a 1x1 click-through window owned by the sentinel thread (an appbar needs a
@@ -144,7 +144,7 @@ pub fn release_all() {
     }
 }
 
-/// Guardian / next launch: remove the appbars a killed Lucent left behind.
+/// Guardian / next launch: remove the appbars a killed Prisma left behind.
 pub fn repair_from_persisted() {
     let Some(path) = state_file() else { return };
     let Ok(text) = std::fs::read_to_string(&path) else { return };
@@ -155,7 +155,7 @@ pub fn repair_from_persisted() {
 }
 
 fn state_file() -> Option<PathBuf> {
-    std::env::var_os("APPDATA").map(|appdata| PathBuf::from(appdata).join("lucent").join("appbars.json"))
+    std::env::var_os("APPDATA").map(|appdata| PathBuf::from(appdata).join("prisma").join("appbars.json"))
 }
 
 fn persist() {
@@ -197,14 +197,14 @@ unsafe extern "system" fn wnd_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam:
 fn create_window() -> Option<HWND> {
     unsafe {
         let instance = GetModuleHandleW(None).ok()?;
-        let class = w!("LucentAppBarWindow");
+        let class = w!("PrismaAppBarWindow");
         if !CLASS_READY.swap(true, Ordering::SeqCst) {
             RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(wnd_proc), hInstance: instance.into(), lpszClassName: class, ..Default::default() });
         }
         let hwnd = CreateWindowExW(
             WS_EX_TOOLWINDOW | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE,
             class,
-            w!("lucent appbar"),
+            w!("prisma appbar"),
             WS_POPUP,
             -32000,
             -32000,
@@ -278,7 +278,7 @@ pub(crate) fn sync() {
         persist();
         // A smaller work area re-flows the desktop icons (« mes raccourcis se mélangent »): put them back.
         if let Some(Some(icons)) = icons.into_inner() {
-            let _ = std::thread::Builder::new().name("lucent-icons-settle".into()).spawn(move || icons.settle(&[250, 800, 2000]));
+            let _ = std::thread::Builder::new().name("prisma-icons-settle".into()).spawn(move || icons.settle(&[250, 800, 2000]));
         }
     }
 }

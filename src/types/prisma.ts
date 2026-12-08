@@ -1,4 +1,4 @@
-// Shared TypeScript contracts between the Rust backend and every lucent window.
+// Shared TypeScript contracts between the Rust backend and every prisma window.
 
 import type { ComponentType } from "react";
 import type { LucideIcon } from "lucide-react";
@@ -147,11 +147,11 @@ export interface Settings {
   appsMax: number;
   /** Percent per wheel notch over a dock app icon: 1, 2 or 5. */
   appVolumeStep: number;
-  /** A lone Windows key press opens Lucent search instead of Start. */
+  /** A lone Windows key press opens Prisma search instead of Start. */
   winKeySearch: boolean;
-  /** A lone Windows key press opens Lucent's Start menu instead of Windows' (wins over `winKeySearch`). */
+  /** A lone Windows key press opens Prisma's Start menu instead of Windows' (wins over `winKeySearch`). */
   winKeyMenu: boolean;
-  /** Alt+Space opens Lucent search (off by default: Windows' window menu and PowerToys Run use it). */
+  /** Alt+Space opens Prisma search (off by default: Windows' window menu and PowerToys Run use it). */
   searchHotkey: boolean;
   /** "float": windows go under the dock; "reserve": maximized windows stop above it (never with auto-hide). */
   windowOverlap: "float" | "reserve";
@@ -511,7 +511,7 @@ export interface TrayIcon {
   /** PNG data URL. */
   iconPng: string | null;
   isHiddenOverflow: boolean;
-  /** lucent's own entry: the dock handles Open / Settings / Quit itself. */
+  /** prisma's own entry: the dock handles Open / Settings / Quit itself. */
   isSelf: boolean;
 }
 

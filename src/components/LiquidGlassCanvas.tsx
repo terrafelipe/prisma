@@ -744,7 +744,7 @@ export function LiquidGlassCanvas(props: {
     try {
       renderer = new GlassRenderer(canvas);
     } catch (err) {
-      console.warn("[lucent] liquid glass disabled:", err);
+      console.warn("[prisma] liquid glass disabled:", err);
       activeCb.current(false);
       return;
     }
@@ -845,7 +845,7 @@ export function LiquidGlassCanvas(props: {
         }
         fetched = seq;
       } catch (err) {
-        console.warn("[lucent] glass frame fetch failed", err);
+        console.warn("[prisma] glass frame fetch failed", err);
       } finally {
         inflight = false;
         if (wanted !== fetched) void pull();
@@ -885,7 +885,7 @@ export function LiquidGlassCanvas(props: {
         hasFrame = false;
         activeCb.current(false);
       }
-      console.warn("[lucent] liquid glass lost its WebGL context");
+      console.warn("[prisma] liquid glass lost its WebGL context");
     };
     const onRestored = () => setGeneration((g) => g + 1);
     canvas.addEventListener("webglcontextlost", onLost);

@@ -19,7 +19,7 @@ import {
 } from "../lib/format";
 import { errorMessage, ipc } from "../lib/ipc";
 import { useNow, usePreview, useProvider } from "../lib/hooks";
-import type { CalendarData, CalendarEvent, WidgetProps } from "../types/lucent";
+import type { CalendarData, CalendarEvent, WidgetProps } from "../types/prisma";
 import { isRtl } from "../lib/rtl";
 
 /** The backend loads feeds for this many days ahead (providers/ical_parser.rs). */
@@ -64,7 +64,7 @@ function calendarColor(name: string | null): string {
   if (n.includes("icloud")) return "#FF453A";
   if (n.includes("outlook") || n.includes("office")) return "#0A84FF";
   if (n.includes("google") || n.includes("gmail")) return EVENT_BLUE;
-  if (n === "lucent") return "#30D158";
+  if (n === "prisma") return "#30D158";
   const palette = [EVENT_BLUE, ALL_DAY_PURPLE, "#14B8A6", "#F59E0B", "#EC4899"];
   let h = 0;
   for (const c of n) h = (h * 31 + c.charCodeAt(0)) >>> 0;

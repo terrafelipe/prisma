@@ -57,7 +57,7 @@ import { useAmbientColors } from "../lib/useAmbient";
 import { APP_VOLUME_STEPS, moveId, orderApps } from "../lib/dockApps";
 import { CitySearch } from "../widgets/WeatherWidget";
 import { PRAYER_METHODS, PrayerAlertControls, PrayerPlacePicker } from "../widgets/PrayerTimesWidget";
-import type { AccountStatus, AppEntry, AutomationSettings, Capability, Language, ProviderId, Settings, TaskbarMode } from "../types/lucent";
+import type { AccountStatus, AppEntry, AutomationSettings, Capability, Language, ProviderId, Settings, TaskbarMode } from "../types/prisma";
 
 type Tab = "general" | "appearance" | "widgets" | "modules" | "calendar" | "accounts" | "integrations" | "automations" | "advanced" | "report";
 
@@ -997,7 +997,7 @@ function RecipeStrip({ layout }: { layout: Recipe["layout"] }) {
   );
 }
 
-/** Settings › Modules: recipes (starter presets, import / export `.lucent-recipe.json`) and the module list
+/** Settings › Modules: recipes (starter presets, import / export `.prisma-recipe.json`) and the module list
  *  (switch a widget module off: it leaves the dock and the picker, its place in the layout is kept). */
 function ModulesTab({ s }: { s: Settings }) {
   const i18n = useI18n();
@@ -1595,7 +1595,7 @@ function CustomCss({ value }: { value: string }) {
   );
 }
 
-const ISSUES_URL = "https://github.com/Ayoub-Yone/Lucent/issues/new";
+const ISSUES_URL = "https://github.com/terrafelipe/prisma/issues/new";
 /** GitHub refuses an issue body over 65 536 characters. */
 const ISSUE_BODY_MAX = 60_000;
 
@@ -1603,7 +1603,7 @@ const ISSUE_BODY_MAX = 60_000;
 function reportMarkdown(what: string, steps: string, snapshot: Record<string, unknown>): string {
   const pretty = JSON.stringify(snapshot, null, 2);
   const head = ["### What happened", what.trim() || "_(not filled in)_", "", "### Steps to reproduce", steps.trim() || "_(not filled in)_", ""];
-  const tail = (json: string) => ["<details><summary>System & Lucent State Snapshot</summary>", "", "```json", json, "```", "", "</details>"];
+  const tail = (json: string) => ["<details><summary>System & Prisma State Snapshot</summary>", "", "```json", json, "```", "", "</details>"];
   const full = [...head, ...tail(pretty)].join("\n");
   return full.length <= ISSUE_BODY_MAX ? full : [...head, ...tail(JSON.stringify(snapshot))].join("\n");
 }
@@ -1760,7 +1760,7 @@ function AdvancedTab({ s }: { s: Settings }) {
           <CommitInput type="number" width={70} value={s.providers.pollMinutes} onCommit={(v) => update((x) => ({ ...x, providers: { ...x.providers, pollMinutes: Math.max(1, Math.min(120, Math.round(Number(v) || 5))) } }))} />
         </Row>
         <Row label={t("settings.storage")} hint={t("settings.storageHint")}>
-          <span className="text-[11.5px] lb-muted">%APPDATA%\lucent\lucent.db</span>
+          <span className="text-[11.5px] lb-muted">%APPDATA%\prisma\prisma.db</span>
         </Row>
         <Row label={t("settings.glassCapture")} hint={t("settings.glassCaptureHint")}>
           <span className="max-w-[260px] truncate text-[11.5px] lb-muted" title={glass}>{glass || "–"}</span>
@@ -1881,7 +1881,7 @@ export function SettingsModal() {
     return () => window.clearTimeout(timer);
   }, [settings]);
 
-  // An answer stays a few seconds; « Installing… » stays until the installer closes Lucent.
+  // An answer stays a few seconds; « Installing… » stays until the installer closes Prisma.
   useEffect(() => {
     if (!updateCheck || updateCheck.checking || updateCheck.installing) return;
     const timer = window.setTimeout(() => setUpdateCheck(null), 5000);
@@ -1948,7 +1948,7 @@ export function SettingsModal() {
         >
           <div data-tauri-drag-region className="flex items-center gap-2 px-1 pt-0.5">
             <img src={appIconUrl(settings?.theme)} alt="" width={26} height={26} className="rounded-[7px]" draggable={false} />
-            <span data-tauri-drag-region className="text-[15px] font-bold tracking-tight">Lucent</span>
+            <span data-tauri-drag-region className="text-[15px] font-bold tracking-tight">Prisma</span>
             <button
               type="button"
               onClick={checkUpdate}

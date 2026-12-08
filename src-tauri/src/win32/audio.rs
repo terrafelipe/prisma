@@ -1,6 +1,6 @@
 //! System volume over Windows Core Audio (WASAPI endpoint volume).
 //!
-//! One worker thread ("lucent-audio", COM MTA) owns every Core Audio object (invariant 5):
+//! One worker thread ("prisma-audio", COM MTA) owns every Core Audio object (invariant 5):
 //! the device enumerator, the default render endpoint's `IAudioEndpointVolume` and the two
 //! callbacks. Tauri commands talk to it over a channel; it answers with the fresh state.
 //!
@@ -39,8 +39,8 @@ use super::apps_enum;
 const PKEY_DEVICE_FRIENDLY_NAME: PROPERTYKEY =
     PROPERTYKEY { fmtid: GUID::from_u128(0xa45c254e_df1c_4efd_8020_67d146a850e0), pid: 14 };
 
-/// Event context stamped on lucent's own changes (purely informational).
-const LUCENT_CONTEXT: GUID = GUID::from_u128(0x4c554d41_4241_5200_0000_766f6c756d65);
+/// Event context stamped on prisma's own changes (purely informational).
+const PRISMA_CONTEXT: GUID = GUID::from_u128(0x4c554d41_4241_5200_0000_766f6c756d65);
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -485,11 +485,11 @@ fn apply_session_command(bound: Option<&Bound>, command: Command) {
             let _ = reply.send(read_sessions(bound));
         }
         Command::SetAppVolume(pid, v, reply) => {
-            let result = for_app_group(bound, pid, |s| unsafe { s.SetMasterVolume(v as f32 / 100.0, &LUCENT_CONTEXT) });
+            let result = for_app_group(bound, pid, |s| unsafe { s.SetMasterVolume(v as f32 / 100.0, &PRISMA_CONTEXT) });
             let _ = reply.send(result.and_then(|_| read_sessions(bound)));
         }
         Command::SetAppMute(pid, m, reply) => {
-            let result = for_app_group(bound, pid, |s| unsafe { s.SetMute(m, &LUCENT_CONTEXT) });
+            let result = for_app_group(bound, pid, |s| unsafe { s.SetMute(m, &PRISMA_CONTEXT) });
             let _ = reply.send(result.and_then(|_| read_sessions(bound)));
         }
         _ => {}
@@ -512,20 +512,20 @@ fn apply(enumerator: &IMMDeviceEnumerator, bound: &mut Option<Bound>, command: C
     unsafe {
         match command {
             Command::SetVolume(v) => {
-                b.endpoint.SetMasterVolumeLevelScalar(v as f32 / 100.0, &LUCENT_CONTEXT).map_err(|e| e.to_string())?;
+                b.endpoint.SetMasterVolumeLevelScalar(v as f32 / 100.0, &PRISMA_CONTEXT).map_err(|e| e.to_string())?;
                 // Dragging the slider up from mute un-mutes, like the Windows flyout: the slider showed 0 while
                 // muted and the level set did nothing audible (#31).
                 if v > 0 && b.endpoint.GetMute().map(|m| m.as_bool()).unwrap_or(false) {
-                    b.endpoint.SetMute(false, &LUCENT_CONTEXT).map_err(|e| e.to_string())?;
+                    b.endpoint.SetMute(false, &PRISMA_CONTEXT).map_err(|e| e.to_string())?;
                 }
             }
             Command::Step(delta) => {
                 let current = b.endpoint.GetMasterVolumeLevelScalar().map(scalar_to_percent).map_err(|e| e.to_string())?;
                 let next = stepped(current, delta);
-                b.endpoint.SetMasterVolumeLevelScalar(next as f32 / 100.0, &LUCENT_CONTEXT).map_err(|e| e.to_string())?;
+                b.endpoint.SetMasterVolumeLevelScalar(next as f32 / 100.0, &PRISMA_CONTEXT).map_err(|e| e.to_string())?;
                 // Scrolling up from mute un-mutes, like the Windows flyout.
                 if delta > 0 && b.endpoint.GetMute().map(|m| m.as_bool()).unwrap_or(false) {
-                    b.endpoint.SetMute(false, &LUCENT_CONTEXT).map_err(|e| e.to_string())?;
+                    b.endpoint.SetMute(false, &PRISMA_CONTEXT).map_err(|e| e.to_string())?;
                 }
             }
             Command::SetMute(muted) => {
@@ -533,7 +533,7 @@ fn apply(enumerator: &IMMDeviceEnumerator, bound: &mut Option<Bound>, command: C
                     Some(m) => m,
                     None => !b.endpoint.GetMute().map(|m| m.as_bool()).unwrap_or(false),
                 };
-                b.endpoint.SetMute(target, &LUCENT_CONTEXT).map_err(|e| e.to_string())?;
+                b.endpoint.SetMute(target, &PRISMA_CONTEXT).map_err(|e| e.to_string())?;
             }
             Command::Rebind | Command::SetDefault(_) | Command::Sessions(_) | Command::SetAppVolume(..) | Command::SetAppMute(..) => {}
         }
@@ -548,7 +548,7 @@ fn run(rx: Receiver<(Command, Option<Reply>)>) {
     let enumerator: IMMDeviceEnumerator = match unsafe { CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL) } {
         Ok(e) => e,
         Err(err) => {
-            eprintln!("[lucent] Core Audio unavailable: {err}");
+            eprintln!("[prisma] Core Audio unavailable: {err}");
             // Keep answering so commands fail fast instead of timing out.
             for (_, reply) in rx {
                 if let Some(reply) = reply {
@@ -591,7 +591,7 @@ pub fn start(app: AppHandle) {
     if TX.set(Mutex::new(tx)).is_err() {
         return;
     }
-    std::thread::Builder::new().name("lucent-audio".into()).spawn(move || run(rx)).expect("spawn audio thread");
+    std::thread::Builder::new().name("prisma-audio".into()).spawn(move || run(rx)).expect("spawn audio thread");
 }
 
 #[cfg(test)]
@@ -655,8 +655,8 @@ mod tests {
         let before = read_sessions(Some(&bound)).expect("enumerate sessions");
         for app in &before {
             assert!(app.is_system || !app.name.is_empty());
-            for_app_group(Some(&bound), app.pid, |s| unsafe { s.SetMasterVolume(app.volume as f32 / 100.0, &LUCENT_CONTEXT) }).expect("set app volume");
-            for_app_group(Some(&bound), app.pid, |s| unsafe { s.SetMute(app.muted, &LUCENT_CONTEXT) }).expect("set app mute");
+            for_app_group(Some(&bound), app.pid, |s| unsafe { s.SetMasterVolume(app.volume as f32 / 100.0, &PRISMA_CONTEXT) }).expect("set app volume");
+            for_app_group(Some(&bound), app.pid, |s| unsafe { s.SetMute(app.muted, &PRISMA_CONTEXT) }).expect("set app mute");
         }
         let after = read_sessions(Some(&bound)).expect("re-enumerate");
         for app in &before {
