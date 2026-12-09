@@ -744,11 +744,11 @@ pub fn winkey_ack(press: u64) {
     crate::win32::win_key::answered(press);
 }
 
-/// Settings' « Check for updates »: self-update is turned off in this build; new versions are installed by hand
-/// from the GitHub Releases page.
+/// Settings' « Check for updates »: `None` when this is the latest version, else the version now downloading
+/// (the installer then replaces and relaunches Prisma; a dev build only reports it).
 #[tauri::command]
-pub async fn check_for_update(_app: AppHandle) -> Result<Option<String>, String> {
-    Err("automatic updates are off: download the new installer from github.com/terrafelipe/prisma/releases".into())
+pub async fn check_for_update(app: AppHandle) -> Result<Option<String>, String> {
+    crate::updater::check(&app).await
 }
 
 #[tauri::command]

@@ -35,13 +35,24 @@
       "csp": null
     }
   },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDFBNUZBQTRCOTg0NkJDMDUKUldRRnZFYVlTNnBmR21FVnRsSDgvTXpXNDBhWmVGYUdmREcxVUxRcGdaRytkZS9PczhZRlNYL00K",
+      "endpoints": [
+        "https://github.com/terrafelipe/prisma/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  },
   "bundle": {
     "active": true,
     "targets": [
       "nsis",
       "msi"
     ],
-    "createUpdaterArtifacts": false,
+    "createUpdaterArtifacts": true,
     "windows": {
       "nsis": {
         "installerHooks": "./windows/installer-hooks.nsh"

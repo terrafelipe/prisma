@@ -35,7 +35,7 @@ Get-FileHash .\Prisma_*_x64-setup.exe -Algorithm SHA256
 
 - **Ctrl + Alt + Shift + R** restores the Windows taskbar at any time (also: right-click the dock › "Restore and quit").
 - **Hide the dock automatically** (Settings › Dock): the bar hides when the cursor moves away and comes back at the bottom edge of any screen.
-- Automatic updates are turned off: install new versions by hand from the Releases page.
+- Updates: Settings › Check for updates downloads the latest release from this repository's GitHub Releases (signed with the project's updater key). Nothing else is sent.
 - No telemetry. Your data stays in `%APPDATA%\prisma`.
 - **Windows key**: opens the Prisma menu, and a second press closes it. Shortcuts like Win+E, Win+D or Win+Shift+S still work. If the dock stops answering, Ctrl+Alt+Shift+R restores the Windows taskbar.
 - **Start button**: right-click it to use your own image or GIF, as a square icon or a wide banner.
@@ -71,9 +71,9 @@ An unsigned NSIS installer is sometimes flagged by one or two antivirus heuristi
 | Registry `NotifyIconSettings` / `TrayNotify\IconStreams` | List the hidden notification-area icons. | When the ^ chevron opens |
 | SetupAPI, `DeviceIoControl` (disk number), `CM_Request_Device_EjectW` | List USB sticks and drives, "Safely remove hardware". Nothing is forced: a drive in use is refused. | Only with the Eject USB widget |
 
-Prisma never reads or writes another process's memory, injects no code and creates no remote threads. Network: only the services you configure (Open-Meteo weather by default). No telemetry.
+Prisma never reads or writes another process's memory, injects no code and creates no remote threads. Network: GitHub Releases (updates, on demand) and the services you configure (Open-Meteo weather by default). No telemetry.
 
 ## Builds
 
-Installers are built by GitHub Actions from this repository (`.github/workflows/release.yml`) when a `v*` tag is pushed. They are not code-signed.
+Installers are built by GitHub Actions from this repository (`.github/workflows/release.yml`) when a `v*` tag is pushed. They are not code-signed. Update packages are signed with the updater key; its private half lives only in the repository's Actions secrets.
 Prisma collects no personal data.
