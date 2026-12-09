@@ -474,7 +474,7 @@ export function ClockWidget({ span, instance, preview }: WidgetProps) {
           </span>
         </button>
       </WidgetCard>
-      <Popover anchor={ref} open={open} onClose={() => setOpen(false)} width={640} testId="clock-calendar">
+      <Popover anchor={ref} open={open} onClose={() => setOpen(false)} width={330} testId="clock-calendar">
         <ClockCalendar onClose={() => setOpen(false)} />
       </Popover>
     </>
@@ -489,14 +489,14 @@ function ClockCalendar({ onClose }: { onClose: () => void }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="leading-tight">
-        <div className="font-semibold tabular-nums" style={{ fontSize: 26, letterSpacing: "-0.01em" }}>
+        <div className="font-semibold tabular-nums" style={{ fontSize: 22, letterSpacing: "-0.01em" }}>
           {formatTimeSeconds(date)}
         </div>
         <div className="mt-0.5 truncate lb-muted first-letter:uppercase" style={{ fontSize: "var(--lb-small)" }}>
           {formatFullDate(date)}
         </div>
       </div>
-      <MonthCalendar events={view.data?.events ?? []} configured={Boolean(view.data)} now={date} onClose={onClose} />
+      <MonthCalendar events={view.data?.events ?? []} configured={Boolean(view.data)} now={date} onClose={onClose} compact />
     </div>
   );
 }

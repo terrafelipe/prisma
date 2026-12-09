@@ -381,7 +381,7 @@ export function MediaController({ span }: WidgetProps) {
     <button
       data-no-drag
       className={`${artClass} lb-focus`}
-      style={{ background: "var(--lb-card-hover)" }}
+      style={{ background: media.thumbnail ? "var(--lb-card-hover)" : "transparent" }}
       title={media.isLiner ? t("media.showLiner") : t("media.openLiner")}
       aria-label={media.isLiner ? t("media.showLiner") : t("media.openLiner")}
       onClick={(e) => {
@@ -392,7 +392,7 @@ export function MediaController({ span }: WidgetProps) {
       {artInner}
     </button>
   ) : (
-    <div className={artClass} style={{ background: "var(--lb-card-hover)" }}>
+    <div className={artClass} style={{ background: media.thumbnail ? "var(--lb-card-hover)" : "transparent" }}>
       {artInner}
     </div>
   );

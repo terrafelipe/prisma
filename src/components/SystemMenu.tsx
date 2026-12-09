@@ -56,7 +56,7 @@ import { useRadios } from "../widgets/SystemWidgets";
 import { EXTENSIONS, StillFrame, mayAnimate } from "../widgets/MediaFrameWidget";
 import { useHub } from "../engine/DataHub";
 import { clamp } from "../lib/format";
-import { APP_ICON_THEMES, appCapsuleUrl, appIconUrl, ICON_TILE_BACKGROUND, THEMES } from "../engine/ThemeEngine";
+import { APP_ICON_THEMES, appCapsuleUrl, ICON_TILE_BACKGROUND, THEMES } from "../engine/ThemeEngine";
 import type { AppHit, BtDevice, ThemeId, WifiNetwork } from "../types/prisma";
 
 /** Icons share one stroke weight across the button and the menu. */
@@ -821,7 +821,8 @@ export function WindowsButton() {
   // No custom picture: on an app-icon theme (beige, obsidian … cerulean) the icon of that colour, its tile matching the
   // bar; on the other themes the monochrome BrandGlyph that follows the text colour.
   const iconTheme = APP_ICON_THEMES.includes(settings?.theme as ThemeId) ? settings?.theme : null;
-  const shown = url ?? (iconTheme ? appIconUrl(iconTheme) : null);
+  // Prisma: no custom picture = the monochrome mark, which follows the bar's text colour like every other icon.
+  const shown = url;
   const fit = settings?.startButtonFit === "contain" ? "contain" : "cover";
   // App-icon theme: the button is the icon's tile (CSS, so it stretches when the button is widened) with the capsule
   // centred at its own size; the tile's corners are the icon's, 22 % of its height.

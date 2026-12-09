@@ -18,9 +18,11 @@ import type { DockPosition } from "../types/prisma";
 // cursor X through a critically damped spring (its velocity leans the droplet), Y and an envelope.
 
 /** Scale by distance from the cursor in slots: hovered, 1st neighbours, 2nd neighbours, rest. */
-export const MAG_PROFILE = [1.34, 0.84, 0.92, 1] as const;
+// Prisma: no growing or shifting under the cursor (the strip moved as the mouse passed); the name label and the
+// glass bulge stay.
+export const MAG_PROFILE = [1, 1, 1, 1] as const;
 export const MAG_PEAK = MAG_PROFILE[0];
-export const MAG_LIFT = 4;
+export const MAG_LIFT = 0;
 /** Transparent room above/below the pill inside the dock window (bulge, ripples + label never clip). */
 export const MAG_HEADROOM = 22;
 /** How far the glass capsule swells over the hovered icon (px, toward the screen centre). */
@@ -312,7 +314,7 @@ export function attachMagnifier(pill: HTMLElement, opts: MagnifierOptions): () =
       const lay = layoutStrip(s.items.map((t) => t.left), s.items.map((t) => t.width), s.items.map((t) => t.scale), cx);
       s.items.forEach((t, i) => {
         const scale = lay.scales[i];
-        const grow = Math.max(0, scale - 1) / (MAG_PEAK - 1);
+        const grow = MAG_PEAK > 1 ? Math.max(0, scale - 1) / (MAG_PEAK - 1) : 0;
         write(t, lay.shifts[i], scale, liftDir * MAG_LIFT * grow);
         if (!best || scale > best.t.scale) best = { t, shift: lay.shifts[i], strip: s };
       });

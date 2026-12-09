@@ -151,8 +151,8 @@ function QuickAdd({ day, now }: { day: Date; now: Date }) {
   );
 }
 
-export function MonthCalendar(props: { events: CalendarEvent[]; configured: boolean; now: Date; onClose: () => void }) {
-  const { configured, now, onClose } = props;
+export function MonthCalendar(props: { events: CalendarEvent[]; configured: boolean; now: Date; onClose: () => void; compact?: boolean }) {
+  const { configured, now, onClose, compact = false } = props;
   const { t, locale } = useI18n();
   const today = startOfDay(now);
   const [month, setMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
@@ -196,9 +196,9 @@ export function MonthCalendar(props: { events: CalendarEvent[]; configured: bool
   };
 
   return (
-    <div className="flex gap-3" data-testid="calendar-month">
+    <div className={`flex gap-3${compact ? " flex-col" : ""}`} data-testid="calendar-month">
       {/* ------------------------------------------------ month grid */}
-      <div className="flex w-[292px] shrink-0 flex-col gap-2">
+      <div className={`flex ${compact ? "w-full" : "w-[292px]"} shrink-0 flex-col gap-2`}>
         <div className="flex items-center gap-2 px-0.5">
           <div className="min-w-0 flex-1 truncate text-[14px] font-bold capitalize" aria-live="polite">
             {formatMonthYear(month)}
@@ -241,7 +241,7 @@ export function MonthCalendar(props: { events: CalendarEvent[]; configured: bool
                     aria-label={countLabel ? `${formatFullDate(day)}, ${countLabel}` : formatFullDate(day)}
                     tabIndex={isSelected ? 0 : -1}
                     onClick={() => select(day)}
-                    className="lb-focus relative flex h-[38px] flex-col items-center justify-start gap-[3px] rounded-lg border-none p-0 pt-[3px] tabular-nums"
+                    className={`lb-focus relative flex ${compact ? "h-[30px]" : "h-[38px]"} flex-col items-center justify-start gap-[3px] rounded-lg border-none p-0 pt-[3px] tabular-nums`}
                     style={{
                       background: inMonth ? "var(--lb-card)" : "transparent",
                       boxShadow: isSelected ? `inset 0 0 0 1.5px ${EVENT_BLUE}` : undefined,
@@ -329,7 +329,7 @@ export function MonthCalendar(props: { events: CalendarEvent[]; configured: bool
             <span className="min-w-0 flex-1 truncate text-[13px] font-bold">{sameDay(selected, today) ? t("common.today") : formatFullDate(selected)}</span>
             <span className="shrink-0 text-[11px] lb-muted">{dayEvents.length === 1 ? t("calendar.oneEvent") : t("calendar.eventCount", { count: dayEvents.length })}</span>
           </div>
-          <div className="lb-thin-scroll flex h-[214px] flex-col gap-0.5 overflow-y-auto">
+          <div className={`lb-thin-scroll flex ${compact ? "max-h-[96px]" : "h-[214px]"} flex-col gap-0.5 overflow-y-auto`}>
             {!configured && dayEvents.length === 0 ? (
               <button className="lb-focus m-1 self-start rounded-full border-none px-2.5 py-1 text-[12px] font-semibold" style={{ background: "var(--lb-card-hover)", color: "var(--lb-accent)" }} onClick={() => openSettings("calendar")}>
                 {t("calendar.addFeed")}
