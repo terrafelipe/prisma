@@ -20,7 +20,7 @@ use windows::Win32::System::Com::{
     STGM_READ,
 };
 use windows::Win32::System::Threading::{
-    GetCurrentProcessId, OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+    GetCurrentProcessId, GetExitCodeProcess, OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
     QueryFullProcessImageNameW,
 };
 use windows::Win32::UI::Shell::Common::ITEMIDLIST;
@@ -1415,10 +1415,28 @@ fn launch_on_sta(target: &str) -> Result<(), String> {
         if let Some(exe) = known_folder_exe(aumid) {
             return if surface_existing(&exe) { Ok(()) } else { shell_open(&exe, None) };
         }
-        if activate_packaged(aumid).is_ok() {
-            return Ok(());
+        match activate_packaged(aumid) {
+            Ok(pid) if pid != 0 => {
+                crate::diagnostics::action("launch", &format!("activated {aumid} (pid {pid})"));
+                // Some Store apps (Spotify) accept the activation and quit at once without a window: if the
+                // process is already gone, open the app the way Start and Windows Search do.
+                let (aumid, target) = (aumid.to_string(), target.to_string());
+                let _ = std::thread::Builder::new().name("prisma-launch-check".into()).spawn(move || {
+                    std::thread::sleep(Duration::from_millis(1500));
+                    if !process_alive(pid) {
+                        crate::diagnostics::note("launch", "warn", &format!("{aumid} quit right after activation: opening it through the shell"));
+                        let _ = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
+                        if let Err(e) = open_apps_folder(&target) {
+                            crate::diagnostics::note("launch", "error", &format!("{aumid}: {e}"));
+                        }
+                    }
+                });
+                return Ok(());
+            }
+            Ok(_) => crate::diagnostics::note("launch", "warn", &format!("{aumid}: activation returned no process")),
+            Err(e) => crate::diagnostics::note("launch", "warn", &format!("{aumid}: activation failed ({e})")),
         }
-        return shell_open("explorer.exe", Some(target));
+        return open_apps_folder(target);
     }
     let exe = if is_shortcut(target) {
         resolve_shortcut(Path::new(target))
@@ -1457,6 +1475,23 @@ fn known_folder_exe(aumid: &str) -> Option<String> {
 }
 
 /// MSIX / Store app by AUMID (also brings a running instance to the front).
+/// `shell:AppsFolder\\<id>` through ShellExecute, as Start and Windows Search open apps; Explorer as the last resort.
+fn open_apps_folder(target: &str) -> Result<(), String> {
+    shell_open(target, None).or_else(|_| shell_open("explorer.exe", Some(target)))
+}
+
+/// The process still runs (it has not exited).
+fn process_alive(pid: u32) -> bool {
+    const STILL_ACTIVE: u32 = 259;
+    unsafe {
+        let Ok(handle) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) else { return false };
+        let mut code = 0u32;
+        let ok = GetExitCodeProcess(handle, &mut code).is_ok();
+        let _ = CloseHandle(handle);
+        ok && code == STILL_ACTIVE
+    }
+}
+
 fn activate_packaged(aumid: &str) -> windows::core::Result<u32> {
     use windows::Win32::System::Com::CLSCTX_LOCAL_SERVER;
     use windows::Win32::UI::Shell::{AO_NONE, ApplicationActivationManager, IApplicationActivationManager};
