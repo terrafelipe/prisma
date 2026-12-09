@@ -8,13 +8,15 @@
 // External changes (media keys, Liner, the Windows flyout) arrive as `audio:state` pushes from the
 // endpoint-volume callback, so the card never polls.
 
-import { Check, Speaker, Volume, Volume1, Volume2, VolumeX } from "lucide-react";
+import { BatteryCharging, BatteryFull, BatteryLow, BatteryMedium, Bluetooth, Check, ChevronLeft, ChevronRight, EthernetPort, Moon, Speaker, Volume, Volume1, Volume2, VolumeX, Wifi, WifiOff, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AppIcon } from "../components/AppIcon";
-import { Popover, StableValue, WidgetCard } from "../components/ui";
+import { Popover, WidgetCard } from "../components/ui";
 import { useI18n } from "../i18n";
 import { errorMessage, ipc, on } from "../lib/ipc";
-import { usePreview } from "../lib/hooks";
+import { patchSettings, usePreview, useSettings } from "../lib/hooks";
+import { BluetoothView, WifiView } from "../components/SystemMenu";
+import { useRadios, type RadioKey } from "./SystemWidgets";
 import type { AppAudio, AudioState, WidgetProps } from "../types/prisma";
 
 const EMPTY: AudioState = { available: false, volume: 0, muted: false, deviceId: "", deviceName: "", devices: [] };
@@ -240,6 +242,36 @@ function AppVolumeRow({ app, onChanged, onError }: { app: AppAudio; onChanged: (
 
 // ---------------------------------------------------------------- widget
 
+
+/** One Windows-style quick-settings tile: the body toggles, the chevron (when given) opens its list. */
+function QuickTile(props: { icon: LucideIcon; label: string; on: boolean | null; busy?: boolean; onToggle: () => void; onMore?: () => void }) {
+  const { icon: Icon, label, on, busy, onToggle, onMore } = props;
+  const unavailable = on === null;
+  const bg = on ? "var(--lb-accent)" : "var(--lb-track)";
+  const fg = on ? "#fff" : unavailable ? "var(--lb-faint)" : "var(--lb-text)";
+  return (
+    <div className="flex min-w-0 flex-1 flex-col items-center gap-1">
+      <div className="flex h-11 w-full overflow-hidden rounded-[10px]" style={{ background: bg, color: fg, opacity: busy ? 0.6 : 1 }}>
+        <button type="button" className="lb-focus flex flex-1 items-center justify-center border-none bg-transparent" style={{ color: "inherit" }} disabled={unavailable || busy} aria-pressed={!!on} aria-label={label} onClick={onToggle}>
+          <Icon size={16} strokeWidth={2.2} />
+        </button>
+        {onMore && (
+          <button type="button" className="lb-focus flex w-7 items-center justify-center border-none bg-transparent" style={{ color: "inherit", borderInlineStart: "1px solid rgba(127,127,127,0.25)" }} aria-label={label} onClick={onMore}>
+            <ChevronRight size={14} strokeWidth={2.4} />
+          </button>
+        )}
+      </div>
+      <span className="max-w-full truncate" style={{ fontSize: "calc(var(--lb-small) - 1px)" }}>{label}</span>
+    </div>
+  );
+}
+
+function batteryGlyph(percent: number | null, charging: boolean): LucideIcon {
+  if (charging) return BatteryCharging;
+  const p = percent ?? 100;
+  return p > 70 ? BatteryFull : p > 30 ? BatteryMedium : BatteryLow;
+}
+
 export function VolumeWidget({ span, preview: previewProp }: WidgetProps) {
   const { t } = useI18n();
   const preview = usePreview() || !!previewProp;
@@ -258,6 +290,20 @@ export function VolumeWidget({ span, preview: previewProp }: WidgetProps) {
 
   const shown = pending ?? state.volume;
   const level = volumeLevel(shown, state.muted);
+  // Quick settings: network and battery next to the speaker, radios in the flyout (like Windows).
+  const settings = useSettings();
+  const { state: radioOn, toggle: toggleRadio, busy: radioBusy, last } = useRadios();
+  const [panel, setPanel] = useState<"main" | "wifi" | "bluetooth">("main");
+  const netType = last?.networkType ?? "wifi";
+  const NetIcon = netType === "ethernet" ? EthernetPort : netType === "disconnected" ? WifiOff : Wifi;
+  const netTitle = netType === "ethernet" ? t("network.ethernet", { name: last?.networkAdapter ?? "Ethernet" }) : netType === "disconnected" ? t("network.offline") : last?.networkAdapter ? t("network.wifi", { name: last.networkAdapter }) : t("toggle.wifi");
+  const hasBattery = !!last?.hasBattery;
+  const BatIcon = batteryGlyph(last?.batteryPercent ?? null, !!last?.charging);
+  const radio = (key: RadioKey) => ({ on: radioOn(key), busy: radioBusy === key, onToggle: () => void toggleRadio(key) });
+  const openPage = (uri: string) => {
+    setOpen(false);
+    void ipc.openTarget(uri).catch(() => undefined);
+  };
 
   // One request in flight, the latest intent sent next: a slider drag fired one call per pixel, unordered, and
   // each answer reset the optimistic level, so the knob jumped back mid-drag.
@@ -326,8 +372,8 @@ export function VolumeWidget({ span, preview: previewProp }: WidgetProps) {
   };
 
   useEffect(() => {
-    if (!state.available) setOpen(false);
-  }, [state.available]);
+    if (!open) setPanel("main");
+  }, [open]);
 
   const label = state.available ? (state.muted ? t("volume.muted") : `${shown}%`) : "–";
   const wide = span !== "1x1";
@@ -337,14 +383,16 @@ export function VolumeWidget({ span, preview: previewProp }: WidgetProps) {
       <WidgetCard
           span={span}
           cardRef={ref}
-          title={error ?? (state.available ? `${state.deviceName} · ${label}` : t("volume.unavailable"))}
-          onClick={() => !preview && state.available && setOpen((o) => !o)}
+          title={error ?? [netTitle, state.available ? `${state.deviceName} · ${label}` : t("volume.unavailable"), hasBattery && last?.batteryPercent != null ? `${Math.round(last.batteryPercent)}%` : null].filter(Boolean).join("\n")}
+          onClick={() => !preview && setOpen((o) => !o)}
           onWheel={onCardWheel}
           className="cursor-pointer gap-2"
           fit="icon"
         >
           <div data-testid="volume-widget" className={`flex min-w-0 items-center gap-2 ${wide ? "w-full" : "justify-center"}`}>
+            <NetIcon size={wide ? 17 : 16} className="shrink-0" style={{ color: netType === "disconnected" ? "var(--lb-faint)" : "var(--lb-text)" }} />
             <VolumeGlyph level={state.available ? level : "muted"} size={wide ? 18 : 17} />
+            {hasBattery && <BatIcon size={wide ? 18 : 17} className="shrink-0" style={{ color: (last?.batteryPercent ?? 100) <= 15 && !last?.charging ? "var(--lb-red)" : "var(--lb-text)" }} />}
             {wide ? (
               <div className="min-w-0 flex-1 leading-tight">
                 <div className="flex items-baseline justify-between gap-1">
@@ -358,15 +406,31 @@ export function VolumeWidget({ span, preview: previewProp }: WidgetProps) {
                   />
                 </div>
               </div>
-            ) : (
-              <StableValue widest="100%" className="font-semibold tabular-nums" style={{ fontSize: "var(--lb-small)" }}>
-                {state.available ? (state.muted ? "0%" : `${shown}%`) : "–"}
-              </StableValue>
-            )}
+            ) : null}
           </div>
         </WidgetCard>
-      <Popover anchor={ref} open={open && !preview} onClose={() => setOpen(false)} width={320}>
-        <div data-testid="volume-popover" className="lb-thin-scroll -me-1.5 flex max-h-[420px] flex-col gap-3 overflow-y-auto pe-1.5">
+      <Popover anchor={ref} open={open && !preview} onClose={() => setOpen(false)} width={340}>
+        {panel !== "main" ? (
+          <div className="flex flex-col gap-2">
+            <button type="button" className="lb-row lb-focus flex w-fit items-center gap-1 rounded-lg border-none bg-transparent px-1.5 py-1" style={{ color: "var(--lb-text)" }} onClick={() => setPanel("main")}>
+              <ChevronLeft size={14} strokeWidth={2.4} />
+              <span className="font-semibold">{t("quick.back")}</span>
+            </button>
+            {panel === "wifi" ? (
+              <WifiView radioOn={radioOn("wifi")} openPage={openPage} radio={radio("wifi")} />
+            ) : (
+              <BluetoothView radioOn={radioOn("bluetooth")} openPage={openPage} radio={radio("bluetooth")} />
+            )}
+          </div>
+        ) : (
+        <div data-testid="volume-popover" className="lb-thin-scroll -me-1.5 flex max-h-[480px] flex-col gap-3 overflow-y-auto pe-1.5">
+          <div className="flex gap-2" data-testid="quick-tiles">
+            <QuickTile icon={NetIcon} label={netType === "ethernet" ? last?.networkAdapter ?? "Ethernet" : t("toggle.wifi")} {...radio("wifi")} onMore={() => setPanel("wifi")} />
+            <QuickTile icon={Bluetooth} label={t("toggle.bluetooth")} {...radio("bluetooth")} onMore={() => setPanel("bluetooth")} />
+            <QuickTile icon={Moon} label={t("toggle.focus")} on={settings?.doNotDisturb ?? false} onToggle={() => void patchSettings((x) => ({ ...x, doNotDisturb: !x.doNotDisturb }))} />
+          </div>
+          {state.available ? (
+          <>
           <div className="flex items-center gap-2">
             <button
               data-testid="volume-mute"
@@ -421,12 +485,17 @@ export function VolumeWidget({ span, preview: previewProp }: WidgetProps) {
               <AppVolumeRow key={app.pid} app={app} onChanged={setApps} onError={onAppError} />
             ))}
           </div>
+          </>
+          ) : (
+            <div className="lb-muted" style={{ fontSize: "var(--lb-small)" }}>{t("volume.unavailable")}</div>
+          )}
           {(error ?? appsError) && (
             <div className="truncate" style={{ fontSize: "var(--lb-small)", color: "var(--lb-red)" }} title={error ?? appsError ?? ""}>
               {error ?? appsError}
             </div>
           )}
         </div>
+        )}
       </Popover>
     </>
   );

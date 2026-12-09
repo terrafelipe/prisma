@@ -3,6 +3,11 @@
 // screen edges, fullscreen slide-away, liquid-glass backdrop, and the right-click menu.
 
 import {
+  Activity,
+  Mic,
+  LifeBuoy,
+  SlidersHorizontal,
+  Volume2,
   Languages,
   Layers,
   LayoutGrid,
@@ -39,7 +44,7 @@ import { clamp } from "../lib/format";
 import { useAmbientColors } from "../lib/useAmbient";
 import { getWidget, sanitizeLayout, widgetName } from "../widgets/WidgetRegistry";
 import { SearchWidget } from "../widgets/SearchWidget";
-import type { LayoutItem, Span } from "../types/prisma";
+import type { AudioDevice, LayoutItem, Span } from "../types/prisma";
 import { isRtl } from "../lib/rtl";
 
 const SPRING = "transform 280ms cubic-bezier(0.2, 0.9, 0.3, 1.15)";
@@ -143,6 +148,8 @@ export function DockContainer() {
   const [drag, setDrag] = useState<Drag | null>(null);
   const [instant, setInstant] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number; instanceId: string | null } | null>(null);
+  // Microphone tile's right-click: input devices, loaded when that menu opens (null while loading).
+  const [inputs, setInputs] = useState<AudioDevice[] | null>(null);
   const [glassActive, setGlassActive] = useState(false);
 
   const pillRef = useRef<HTMLDivElement | null>(null);
@@ -518,9 +525,33 @@ export function DockContainer() {
     const def = inst ? getWidget(inst.widgetId) : undefined;
     if (inst && def && layout) {
       const name = widgetName(def, i18n);
+      // Sound tile: the same shortcuts as Windows' speaker icon.
+      if (def.id === "volume") {
+        items.push(
+          { id: "sound-troubleshoot", label: t("sound.troubleshoot"), icon: LifeBuoy, onSelect: () => void ipc.openTarget("ms-settings:troubleshoot") },
+          { id: "sound-mixer", label: t("sound.mixer"), icon: SlidersHorizontal, onSelect: () => void ipc.openTarget("ms-settings:apps-volume") },
+          { id: "sound-settings", label: t("sound.settings"), icon: Volume2, onSelect: () => void ipc.openTarget("ms-settings:sound") },
+        );
+      }
+      // Microphone tile: pick the input device, like Windows' sound settings.
+      if (def.id === "mic") {
+        items.push({ id: "mic-input-title", label: t("mic.inputDevice"), icon: Mic, disabled: true });
+        if (inputs === null) items.push({ id: "mic-input-loading", label: t("common.loading"), disabled: true });
+        else if (inputs.length === 0) items.push({ id: "mic-input-none", label: t("mic.none"), disabled: true });
+        else
+          for (const d of inputs)
+            items.push({
+              id: `mic-input-${d.id}`,
+              label: d.name || d.id,
+              checked: d.isDefault,
+              onSelect: () => void ipc.audioSetInputDevice(d.id).catch(() => undefined),
+            });
+        items.push({ id: "mic-sound-settings", label: t("sound.settings"), icon: Volume2, separatorBefore: true, onSelect: () => void ipc.openTarget("ms-settings:sound") });
+      }
       if (def.sizes.length > 1) {
         items.push({
           id: "size",
+          separatorBefore: items.length > 0,
           label: t("menu.widgetSize", { name }),
           icon: Maximize2,
           submenu: def.sizes.map((s: Span) => ({
@@ -533,6 +564,7 @@ export function DockContainer() {
       }
       items.push({
         id: "remove",
+        separatorBefore: (def.id === "volume" || def.id === "mic") && def.sizes.length <= 1,
         label: t("menu.removeWidget", { name }),
         icon: Trash2,
         danger: true,
@@ -540,7 +572,9 @@ export function DockContainer() {
       });
     }
     items.push(
-      { id: "add", label: t("menu.addWidgets"), icon: LayoutGrid, separatorBefore: items.length > 0, onSelect: () => void ipc.openWindow("picker") },
+      // Like the Windows taskbar's own right-click menu.
+      { id: "taskmgr", label: t("winx.taskmgr"), icon: Activity, separatorBefore: items.length > 0, onSelect: () => void ipc.openWinxItem("taskmgr") },
+      { id: "add", label: t("menu.addWidgets"), icon: LayoutGrid, separatorBefore: true, onSelect: () => void ipc.openWindow("picker") },
       {
         id: "style",
         label: t("menu.style"),
@@ -614,7 +648,12 @@ export function DockContainer() {
   const onContextMenu = (e: React.MouseEvent) => {
     e.preventDefault();
     const itemEl = (e.target as HTMLElement).closest<HTMLElement>("[data-instance]");
-    setMenu({ x: e.clientX, y: e.clientY, instanceId: itemEl?.dataset.instance ?? null });
+    const instanceId = itemEl?.dataset.instance ?? null;
+    if (instanceId && layout?.find((l) => l.instanceId === instanceId)?.widgetId === "mic") {
+      setInputs(null);
+      ipc.audioInputDevices().then(setInputs).catch(() => setInputs([]));
+    }
+    setMenu({ x: e.clientX, y: e.clientY, instanceId });
   };
 
   // ------------------------------------------------------------ render

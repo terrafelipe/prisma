@@ -101,11 +101,134 @@ pub fn pins() -> Vec<Pin> {
     if let Some(p) = PINS.lock().as_ref() {
         return p.clone();
     }
-    let seed: Vec<Pin> = pinned_shortcuts()
+    let mut seed: Vec<Pin> = pinned_shortcuts()
         .into_iter()
         .map(|s| Pin { target: s.path.clone(), name: s.name, icon_key: s.path, exe: s.target })
         .collect();
+    merge_missing(&mut seed, taskband_pins());
     PINS.lock().get_or_insert(seed).clone()
+}
+
+/// Appends the `extra` pins that `pins` does not hold yet (same target, or same executable). Returns how many.
+pub fn merge_missing(pins: &mut Vec<Pin>, extra: Vec<Pin>) -> usize {
+    let mut added = 0;
+    for pin in extra {
+        let same = |p: &Pin| {
+            p.target.eq_ignore_ascii_case(&pin.target) || matches!((&p.exe, &pin.exe), (Some(a), Some(b)) if a.eq_ignore_ascii_case(b))
+        };
+        if !pins.iter().any(same) {
+            pins.push(pin);
+            added += 1;
+        }
+    }
+    added
+}
+
+const TASKBAND_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\Taskband";
+
+/// Taskbar pins Windows 11 keeps only in the Taskband registry blobs, not as .lnk files in User Pinned\TaskBar:
+/// packaged apps (Spotify, Teams, Outlook, ChatGPT…) appear in `Favorites` as their AUMID, and programs pinned from
+/// Start (Steam…) carry their executable path in `FavoritesResolve`. Both are read as plain text runs of the blobs.
+pub fn taskband_pins() -> Vec<Pin> {
+    let mut out: Vec<Pin> = Vec::new();
+    if let Some(blob) = super::desktops::reg_binary(TASKBAND_KEY, "Favorites") {
+        for aumid in text_tokens(&blob).into_iter().filter(|t| is_package_aumid(t)) {
+            let target = format!("{}{aumid}", super::app_search::APPS_FOLDER_PREFIX);
+            if out.iter().any(|p| p.target.eq_ignore_ascii_case(&target)) {
+                continue;
+            }
+            // Only an app Start still lists (installed for this user) becomes a pin.
+            let Some(name) = start_name(&aumid) else { continue };
+            out.push(Pin { target: target.clone(), name, icon_key: target, exe: None });
+        }
+    }
+    if let Some(blob) = super::desktops::reg_binary(TASKBAND_KEY, "FavoritesResolve") {
+        for path in text_tokens(&blob).into_iter().filter(|t| is_exe_path(t)) {
+            if out.iter().any(|p| p.exe.as_deref().is_some_and(|e| e.eq_ignore_ascii_case(&path))) || !Path::new(&path).is_file() {
+                continue;
+            }
+            let name = friendly_name(&path);
+            out.push(Pin { target: path.clone(), name, icon_key: path.clone(), exe: Some(path) });
+        }
+    }
+    out
+}
+
+/// Printable runs of a binary blob, read as UTF-16LE (both alignments) and as single-byte text.
+fn text_tokens(bytes: &[u8]) -> Vec<String> {
+    let mut runs: Vec<String> = Vec::new();
+    let mut push = |cur: &mut String| {
+        if cur.len() >= 6 {
+            runs.push(std::mem::take(cur));
+        } else {
+            cur.clear();
+        }
+    };
+    for start in 0..2 {
+        let mut cur = String::new();
+        let mut i = start;
+        while i + 1 < bytes.len() {
+            let u = u16::from_le_bytes([bytes[i], bytes[i + 1]]);
+            if (0x20..0x7f).contains(&u) {
+                cur.push(u as u8 as char);
+            } else {
+                push(&mut cur);
+            }
+            i += 2;
+        }
+        push(&mut cur);
+    }
+    let mut cur = String::new();
+    for &b in bytes {
+        if (0x20..0x7f).contains(&b) {
+            cur.push(b as char);
+        } else {
+            push(&mut cur);
+        }
+    }
+    push(&mut cur);
+    // A run can hold more than one name: split it on characters neither an AUMID nor a path uses.
+    let mut out = Vec::new();
+    for run in runs {
+        // Executable paths, even with stray printable bytes before the drive letter.
+        let lower = run.to_ascii_lowercase();
+        let mut from = 0;
+        while let Some(at) = lower[from..].find(":\\").map(|i| i + from) {
+            if at >= 1 {
+                if let Some(end) = lower[at..].find(".exe").map(|i| i + at + 4) {
+                    let candidate = &run[at - 1..end];
+                    if is_exe_path(candidate) {
+                        out.push(candidate.to_string());
+                    }
+                }
+            }
+            from = at + 2;
+        }
+        for token in run.split(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-' | '!'))) {
+            if token.len() >= 6 {
+                out.push(token.to_string());
+            }
+        }
+    }
+    out
+}
+
+/// `Name.Publisher_hash13!AppId`: a packaged app's user model id.
+fn is_package_aumid(s: &str) -> bool {
+    let Some((family, app)) = s.split_once('!') else { return false };
+    let Some((name, hash)) = family.rsplit_once('_') else { return false };
+    !name.is_empty()
+        && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-')
+        && hash.len() == 13
+        && hash.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+        && !app.is_empty()
+        && app.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '_' || c == '-')
+}
+
+/// `X:\…\name.exe`, a local executable path.
+fn is_exe_path(s: &str) -> bool {
+    let b = s.as_bytes();
+    b.len() > 7 && b[0].is_ascii_alphabetic() && b[1] == b':' && b[2] == b'\\' && s.to_ascii_lowercase().ends_with(".exe")
 }
 
 /// Executable behind a launch target, for matching its windows.

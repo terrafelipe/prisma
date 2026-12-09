@@ -221,6 +221,8 @@ pub fn run() {
             commands::audio_step,
             commands::audio_set_mute,
             commands::audio_set_device,
+            commands::audio_input_devices,
+            commands::audio_set_input_device,
             commands::get_audio_sessions,
             commands::set_app_volume,
             commands::set_app_mute,
@@ -415,6 +417,23 @@ pub fn run() {
             win32::audio::start(handle.clone());
             if let Some(pins) = handle.state::<AppState>().db.kv_get("pinned_apps").and_then(|j| serde_json::from_str(&j).ok()) {
                 win32::apps_enum::set_pins(pins);
+            }
+            // Prisma 1.1: Store apps and programs pinned from Start (Taskband registry) join the dock's pins.
+            // A list saved before that gets them once; pins removed afterwards stay removed.
+            if handle.state::<AppState>().db.kv_get("pins_taskband_merged").is_none() {
+                let merge_handle = handle.clone();
+                std::thread::spawn(move || {
+                    let mut pins = win32::apps_enum::pins();
+                    let added = win32::apps_enum::merge_missing(&mut pins, win32::apps_enum::taskband_pins());
+                    let state = merge_handle.state::<AppState>();
+                    if added > 0 {
+                        if let Ok(json) = serde_json::to_string(&pins) {
+                            let _ = state.db.kv_set("pinned_apps", &json);
+                            win32::apps_enum::set_pins(pins);
+                        }
+                    }
+                    let _ = state.db.kv_set("pins_taskband_merged", "1");
+                });
             }
             let snapshot = handle
                 .state::<AppState>()

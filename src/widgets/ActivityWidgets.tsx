@@ -67,7 +67,7 @@ export function MicrophoneWidget({ span, preview }: WidgetProps) {
   const title = error ?? (mic?.available ? `${mic.name} · ${status}\n${t("mic.toggle")}` : status);
 
   return (
-    <WidgetCard span={span} title={title} onClick={toggle} className="cursor-pointer">
+    <WidgetCard span={span} title={title} onClick={toggle} className="cursor-pointer" fit="icon">
       <div className={`flex w-full min-w-0 items-center gap-2 ${span === "1x1" ? "justify-center" : ""}`}>
         <span className="relative shrink-0">
           <Icon size={17} strokeWidth={2.4} style={{ color }} />

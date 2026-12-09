@@ -151,7 +151,7 @@ function QuickAdd({ day, now }: { day: Date; now: Date }) {
   );
 }
 
-function MonthCalendar(props: { events: CalendarEvent[]; configured: boolean; now: Date; onClose: () => void }) {
+export function MonthCalendar(props: { events: CalendarEvent[]; configured: boolean; now: Date; onClose: () => void }) {
   const { configured, now, onClose } = props;
   const { t, locale } = useI18n();
   const today = startOfDay(now);

@@ -22,6 +22,7 @@ import type {
   TrayIcon,
   TrayOutcome,
   AudioState,
+  AudioDevice,
   DockLayout,
   DockPosition,
   LayoutItem,
@@ -131,6 +132,8 @@ export const ipc = {
   /** null toggles. */
   audioSetMute: (muted: boolean | null) => invoke<AudioState>("audio_set_mute", { muted }),
   audioSetDevice: (id: string) => invoke<AudioState>("audio_set_device", { id }),
+  audioInputDevices: () => invoke<AudioDevice[]>("audio_input_devices"),
+  audioSetInputDevice: (id: string) => invoke<AudioDevice[]>("audio_set_input_device", { id }),
   getAudioSessions: () => invoke<AppAudio[]>("get_audio_sessions"),
   setAppVolume: (pid: number, volume: number) => invoke<AppAudio[]>("set_app_volume", { pid, volume: Math.round(Math.min(100, Math.max(0, volume))) }),
   setAppMute: (pid: number, muted: boolean) => invoke<AppAudio[]>("set_app_mute", { pid, muted }),

@@ -548,6 +548,17 @@ pub async fn audio_set_device(id: String) -> Result<AudioState, String> {
     blocking(move || audio::set_default_device(id)).await
 }
 
+/// Microphone picker (right-click on the Microphone tile): the capture devices, default flagged.
+#[tauri::command]
+pub async fn audio_input_devices() -> Result<Vec<audio::AudioDevice>, String> {
+    blocking(audio::input_devices).await
+}
+
+#[tauri::command]
+pub async fn audio_set_input_device(id: String) -> Result<Vec<audio::AudioDevice>, String> {
+    blocking(move || audio::set_default_input(id)).await
+}
+
 /// Per-app mixer: sessions on the default output, grouped by executable.
 #[tauri::command]
 pub async fn get_audio_sessions() -> Result<Vec<AppAudio>, String> {

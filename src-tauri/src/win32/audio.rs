@@ -27,7 +27,7 @@ use windows::Win32::Media::Audio::Endpoints::{
 use windows::Win32::Media::Audio::{
     AudioSessionStateActive, AudioSessionStateExpired, IAudioSessionControl2, IAudioSessionManager2, ISimpleAudioVolume,
     AUDIO_VOLUME_NOTIFICATION_DATA, DEVICE_STATE, DEVICE_STATE_ACTIVE, EDataFlow, ERole, IMMDevice, IMMDeviceEnumerator,
-    IMMNotificationClient, IMMNotificationClient_Impl, MMDeviceEnumerator, eCommunications, eConsole, eMultimedia, eRender,
+    IMMNotificationClient, IMMNotificationClient_Impl, MMDeviceEnumerator, eCapture, eCommunications, eConsole, eMultimedia, eRender,
 };
 use windows::Win32::System::Com::StructuredStorage::PropVariantToStringAlloc;
 use windows::Win32::System::Com::{CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree, STGM_READ};
@@ -366,9 +366,34 @@ pub(crate) fn device_name(device: &IMMDevice) -> String {
 
 /// Active render devices, default first flagged.
 fn list_devices(enumerator: &IMMDeviceEnumerator, default_id: &str) -> Vec<AudioDevice> {
+    list_endpoints(enumerator, eRender, default_id)
+}
+
+/// Microphones (active capture endpoints), the default one flagged: Windows' « Choose your input device ».
+/// Runs on the caller's thread (a blocking task), not the render worker.
+pub fn input_devices() -> Result<Vec<AudioDevice>, String> {
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+        let enumerator: IMMDeviceEnumerator =
+            CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).map_err(|e| format!("device enumerator: {e}"))?;
+        let default_id = enumerator.GetDefaultAudioEndpoint(eCapture, eConsole).map(|d| device_id(&d)).unwrap_or_default();
+        Ok(list_endpoints(&enumerator, eCapture, &default_id))
+    }
+}
+
+/// Makes `id` the default microphone for every role. Only an id that is a current capture endpoint is accepted.
+pub fn set_default_input(id: String) -> Result<Vec<AudioDevice>, String> {
+    if !input_devices()?.iter().any(|d| d.id == id) {
+        return Err("unknown input device".into());
+    }
+    set_default_endpoint(&id)?;
+    input_devices()
+}
+
+fn list_endpoints(enumerator: &IMMDeviceEnumerator, flow: EDataFlow, default_id: &str) -> Vec<AudioDevice> {
     let mut out = Vec::new();
     unsafe {
-        let Ok(collection) = enumerator.EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE) else { return out };
+        let Ok(collection) = enumerator.EnumAudioEndpoints(flow, DEVICE_STATE_ACTIVE) else { return out };
         let count = collection.GetCount().unwrap_or(0);
         for i in 0..count {
             if let Ok(device) = collection.Item(i) {

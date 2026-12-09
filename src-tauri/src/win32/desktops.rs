@@ -25,7 +25,7 @@ pub struct Desktops {
     pub current: usize,
 }
 
-fn reg_binary(subkey: &str, value: &str) -> Option<Vec<u8>> {
+pub(crate) fn reg_binary(subkey: &str, value: &str) -> Option<Vec<u8>> {
     let (k, v) = (wide(subkey), wide(value));
     let mut size = 0u32;
     unsafe {
