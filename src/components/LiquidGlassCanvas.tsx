@@ -14,8 +14,8 @@
 //   pass 2  composite, all from one deformed SDF `d` so rim, bevel, glint and shadow stay cohesive:
 //             · curved meniscus: a 26px convex bevel, height h = sqrt(1 − (1 − s)²); UVs bend
 //               inward along −∇d by (1 − h)^1.85 · refraction, so desktop lines bow and wrap round
-//               the capsule edge while the flat centre stays undistorted. The rim looks through the
-//               barely blurred first pyramid level (clear glass), the flat through the frost.
+//               the capsule edge while the flat centre stays undistorted. The rim looks through the full-resolution
+//               capture (clear glass; the original read the half-res first pyramid level), the flat through the frost.
 //             · prism rim: R/B split ≤ 0.0012 along the normal, outermost 2px bevel only, none
 //               under the cursor droplet (no rainbow halo round the pointer)
 //             · liquid droplet: the screen-centre rim swells under the cursor (Gaussian, 8.5px)
@@ -112,7 +112,7 @@ precision highp float;
 in vec2 v_uv;
 out vec4 o;
 uniform sampler2D u_blur;     // frosted desktop
-uniform sampler2D u_sharp;    // first pyramid level: barely blurred desktop, seen through the rim
+uniform sampler2D u_sharp;    // full-resolution capture (raw BGRA), seen through the rim: crisp refraction
 uniform vec2 u_size;          // canvas size in device px
 uniform vec2 u_pad;           // device px of empty canvas left/right (x) and above/below (y) the pill
 uniform float u_radius;       // corner radius in device px
@@ -150,7 +150,7 @@ float sdRoundedBox(vec2 p, vec2 b, float r) {
 
 // Pill-space uv -> captured-frame uv (the frame has a capture margin around the pill).
 vec3 frost(vec2 uv) { return texture(u_blur, u_inner.xy + uv * u_inner.zw).rgb; }
-vec3 clear(vec2 uv) { return texture(u_sharp, u_inner.xy + uv * u_inner.zw).rgb; }
+vec3 clear(vec2 uv) { return texture(u_sharp, u_inner.xy + uv * u_inner.zw).bgr; }
 
 float sigma() { return max(u_hoverRadius, 1.0); }
 // Cursor x in canvas-centred device px.
@@ -583,7 +583,8 @@ class GlassRenderer {
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, input);
     gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, this.chain[0].tex);
+    // Prisma: the rim refracts the capture itself, not the half-resolution first pyramid level (soft, blocky lines).
+    gl.bindTexture(gl.TEXTURE_2D, this.source ?? this.chain[0].tex);
     gl.uniform1i(u("u_blur"), 0);
     gl.uniform1i(u("u_sharp"), 1);
     gl.uniform2f(u("u_size"), w, h);

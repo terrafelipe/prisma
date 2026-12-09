@@ -430,6 +430,10 @@ html[data-eco="true"] .lb-sweep {
   /* Driven per frame by the spring: a CSS transition on top would lag behind the cursor. */
   transition: background-color 140ms ease;
 }
+/* Prisma: no rounded highlight behind a dock app icon under the cursor. */
+.lb-icon-btn[data-mag]:hover {
+  background: transparent;
+}
 .lb-icon-btn[data-mag]:active {
   transform: translate3d(var(--mag-shift-x, 0px), var(--mag-shift-y, 0px), 0) scale(0.92);
 }
