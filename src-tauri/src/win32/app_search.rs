@@ -400,6 +400,26 @@ fn rebuild() -> Arc<Vec<Entry>> {
     fresh
 }
 
+/// An executable inside a packaged app's install folder (`…\WindowsApps\SpotifyAB.SpotifyMusic_1.2.3.0_x64__zpdnekdrzrea0\Spotify.exe`)
+/// cannot be started by path: Windows refuses it. Its package family (`SpotifyAB.SpotifyMusic_zpdnekdrzrea0`) names the
+/// AUMID Start lists for it, which can.
+pub fn aumid_for_package_exe(exe: &str) -> Option<String> {
+    let lower = exe.to_ascii_lowercase();
+    let at = lower.find("\\windowsapps\\")? + "\\windowsapps\\".len();
+    let folder = exe[at..].split('\\').next()?;
+    let mut parts = folder.split('_');
+    let name = parts.next()?;
+    let publisher = folder.rsplit('_').next()?;
+    if name.is_empty() || publisher.len() != 13 {
+        return None;
+    }
+    let prefix = format!("{APPS_FOLDER_PREFIX}{name}_{publisher}!").to_ascii_lowercase();
+    index()
+        .iter()
+        .find(|e| e.hit.path.to_ascii_lowercase().starts_with(&prefix))
+        .map(|e| e.hit.path[APPS_FOLDER_PREFIX.len()..].to_string())
+}
+
 /// Stale-while-revalidate: an expired index is still answered at once while a background thread
 /// rescans, so newly installed apps show up without ever making a keystroke wait.
 fn index() -> Arc<Vec<Entry>> {

@@ -143,7 +143,8 @@ pub fn taskband_pins() -> Vec<Pin> {
         }
     }
     if let Some(blob) = super::desktops::reg_binary(TASKBAND_KEY, "FavoritesResolve") {
-        for path in text_tokens(&blob).into_iter().filter(|t| is_exe_path(t)) {
+        // A Store app's exe under WindowsApps is covered by its AUMID above and cannot be started by path.
+        for path in text_tokens(&blob).into_iter().filter(|t| is_exe_path(t) && !t.to_ascii_lowercase().contains("\\windowsapps\\")) {
             if out.iter().any(|p| p.exe.as_deref().is_some_and(|e| e.eq_ignore_ascii_case(&path))) || !Path::new(&path).is_file() {
                 continue;
             }
@@ -1428,6 +1429,13 @@ fn launch_on_sta(target: &str) -> Result<(), String> {
     };
     if exe.as_deref().is_some_and(surface_existing) {
         return Ok(());
+    }
+    // A Store app's own exe (Spotify, Teams…) only starts through its app id.
+    if let Some(aumid) = exe.as_deref().and_then(super::app_search::aumid_for_package_exe) {
+        if activate_packaged(&aumid).is_ok() {
+            return Ok(());
+        }
+        return shell_open("explorer.exe", Some(&format!("{}{aumid}", super::app_search::APPS_FOLDER_PREFIX)));
     }
     shell_open(target, None)
 }
