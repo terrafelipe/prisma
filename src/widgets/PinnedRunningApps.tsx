@@ -145,9 +145,9 @@ function AppButton(props: {
   // macOS dock motion: the icon bounces while its app opens (click or file drop), nothing else.
   const [bouncing, setBouncing] = useState(false);
   const bounceSince = useRef(0);
+  // Prisma: no bounce (it kept hopping while an app such as File Explorer opened). The click still launches.
   const bounce = () => {
     bounceSince.current = Date.now();
-    setBouncing(true);
   };
   useEffect(() => {
     if (dropCount > 0) bounce();
