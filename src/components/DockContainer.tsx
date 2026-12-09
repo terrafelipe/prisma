@@ -35,7 +35,7 @@ import { getHub, useHub } from "../engine/DataHub";
 import { APP_ICON_THEMES, GLASS_TINTS, SIZE_ORDER, SIZES, THEMES, THEME_ORDER, concentric, frostPreset } from "../engine/ThemeEngine";
 import { LANGUAGES, useI18n } from "../i18n";
 import { pushDragCapture, useHitRegion } from "../lib/hitRegions";
-import { GLASS_BULGE, MAG_HEADROOM, attachMagnifier } from "../lib/magnify";
+import { GLASS_BULGE, MAG_HEADROOM, MAG_PEAK, attachMagnifier } from "../lib/magnify";
 import { patchSettings, useSettings } from "../lib/hooks";
 import { broadcast, ipc, isExtraDock, subscribe, type HitRect } from "../lib/ipc";
 import { setMiniPlayerSpot } from "../widgets/MediaController";
@@ -207,7 +207,8 @@ export function DockContainer() {
   const scrollAnim = useRef(0);
 
   useHitRegion(pillRef, !fullscreen);
-  useHitRegion(headroomRef, !fullscreen && magnifying);
+  // The strip above the bar only holds grown icons: with magnification off it must not keep an auto-hidden bar up.
+  useHitRegion(headroomRef, !fullscreen && magnifying && MAG_PEAK > 1);
 
   const theme = THEMES[settings?.theme ?? "liquid-glass"] ?? THEMES["liquid-glass"];
   const size = SIZES[settings?.size ?? "medium"];

@@ -1206,9 +1206,9 @@ pub const AUTO_HIDE_POLL: Duration = Duration::from_millis(35);
 /// Auto-hide poll while the cursor is far from the dock and its edge (`POLL_NEAR_PX`).
 const AUTO_HIDE_IDLE_POLL: Duration = Duration::from_millis(100);
 /// How long the cursor must stay away before the dock slides out.
-pub const AUTO_HIDE_GRACE: Duration = Duration::from_millis(400);
-/// Hysteresis around the dock's interactive rects, logical px.
-pub const AUTO_HIDE_MARGIN: f64 = 24.0;
+pub const AUTO_HIDE_GRACE: Duration = Duration::from_millis(250);
+/// Hysteresis around the dock's interactive rects, logical px. Prisma: small, so leaving the bar hides it at once.
+pub const AUTO_HIDE_MARGIN: f64 = 6.0;
 /// Reveal band: distance in px from the docked edge's last pixel row.
 pub const EDGE_REVEAL_PX: i32 = 3;
 
