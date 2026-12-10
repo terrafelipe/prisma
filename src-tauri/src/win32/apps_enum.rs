@@ -74,6 +74,8 @@ pub(crate) struct RawWindow {
     pub aumid: Option<String>,
     /// The window's own AUMID when it is a web app inside a browser process (`own_app_id`): its own dock entry.
     pub app_id: Option<String>,
+    /// Only for a packaged process (`launching_pin`).
+    pub command_line: Option<String>,
 }
 
 /// One Prisma pin, in dock order. Persisted as JSON in `kv.pinned_apps`.
@@ -445,7 +447,8 @@ unsafe extern "system" fn enum_windows_proc(hwnd: HWND, lparam: LPARAM) -> BOOL 
     }
     let aumid = process_aumid(pid);
     let app_id = own_app_id(window_aumid(hwnd), aumid.as_deref());
-    out.push(RawWindow { hwnd, title: window_title(hwnd), exe, aumid, app_id });
+    let command_line = aumid.as_ref().and_then(|_| process_command_line(pid));
+    out.push(RawWindow { hwnd, title: window_title(hwnd), exe, aumid, app_id, command_line });
     BOOL(1)
 }
 
@@ -669,11 +672,16 @@ pub fn list_apps() -> Vec<AppEntry> {
     let mut used = vec![false; raw.len()];
     let mut out = Vec::new();
 
-    for pin in pins() {
+    let pins = pins();
+    let args = pin_args(&pins);
+    let launched: Vec<Option<usize>> =
+        raw.iter().map(|w| w.command_line.as_deref().and_then(|c| launching_pin(&args, c))).collect();
+    for (p, pin) in pins.into_iter().enumerate() {
         let pin_aumid = pin.target.strip_prefix(super::app_search::APPS_FOLDER_PREFIX);
         let mut windows = Vec::new();
         for (i, w) in raw.iter().enumerate() {
-            if !used[i] && pin_claims(pin.exe.as_deref(), pin_aumid, w) {
+            let claims = launched[i].map_or_else(|| pin_claims(pin.exe.as_deref(), pin_aumid, w), |owner| owner == p);
+            if !used[i] && claims {
                 used[i] = true;
                 windows.push(to_window(w));
             }
@@ -734,6 +742,59 @@ pub fn list_apps() -> Vec<AppEntry> {
         out.push(AppEntry { id: key, name, exe_path, icon_key, pinned_path: None, launch_path, windows, is_active });
     }
     out
+}
+
+/// The pinned shortcut whose arguments launched this process. A Store app's windows all share one AUMID, so a shortcut
+/// that opens it with arguments (a Claude artifact app's `--artifact-app=<id>`) is told apart only by them.
+fn launching_pin(pin_args: &[String], command_line: &str) -> Option<usize> {
+    pin_args.iter().position(|args| !args.trim().is_empty() && command_line.contains(args.trim()))
+}
+
+static SHORTCUT_ARGS: Lazy<Mutex<std::collections::HashMap<String, String>>> = Lazy::new(Default::default);
+
+fn pin_args(pins: &[Pin]) -> Vec<String> {
+    pins.iter()
+        .map(|pin| {
+            if !is_shortcut(&pin.target) {
+                return String::new();
+            }
+            if let Some(args) = SHORTCUT_ARGS.lock().get(&pin.target) {
+                return args.clone();
+            }
+            let target = pin.target.clone();
+            let args = with_com(move || shortcut_target_and_args(Path::new(&target)).map(|(_, args)| args)).flatten();
+            // Not cached when the shell did not answer: the next poll asks again.
+            args.inspect(|a| {
+                SHORTCUT_ARGS.lock().insert(pin.target.clone(), a.clone());
+            })
+            .unwrap_or_default()
+        })
+        .collect()
+}
+
+fn process_command_line(pid: u32) -> Option<String> {
+    use windows::Wdk::System::Threading::{NtQueryInformationProcess, PROCESSINFOCLASS};
+    use windows::Win32::Foundation::UNICODE_STRING;
+    const PROCESS_COMMAND_LINE_INFORMATION: PROCESSINFOCLASS = PROCESSINFOCLASS(60);
+    unsafe {
+        let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
+        let mut buf = vec![0u64; 4096];
+        let mut len = 0u32;
+        let status = NtQueryInformationProcess(
+            handle,
+            PROCESS_COMMAND_LINE_INFORMATION,
+            buf.as_mut_ptr().cast(),
+            (buf.len() * 8) as u32,
+            &mut len,
+        );
+        let _ = CloseHandle(handle);
+        if status.is_err() {
+            return None;
+        }
+        let text = &*(buf.as_ptr() as *const UNICODE_STRING);
+        let chars = std::slice::from_raw_parts(text.Buffer.0, text.Length as usize / 2);
+        Some(String::from_utf16_lossy(chars))
+    }
 }
 
 /// A pin collects the windows of its executable, or of its AUMID for a `shell:AppsFolder` pin (Store apps, web apps).
@@ -1438,24 +1499,32 @@ fn launch_on_sta(target: &str) -> Result<(), String> {
         }
         return open_apps_folder(target);
     }
-    let exe = if is_shortcut(target) {
-        resolve_shortcut(Path::new(target))
+    let (exe, args) = if is_shortcut(target) {
+        shortcut_target_and_args(Path::new(target)).map_or((None, String::new()), |(exe, args)| (Some(exe), args))
     } else if target.to_ascii_lowercase().ends_with(".exe") {
-        Some(target.to_string())
+        (Some(target.to_string()), String::new())
     } else {
-        None
+        (None, String::new())
     };
     if exe.as_deref().is_some_and(surface_existing) {
         return Ok(());
     }
-    // A Store app's own exe (Spotify, Teams…) only starts through its app id.
-    if let Some(aumid) = exe.as_deref().and_then(super::app_search::aumid_for_package_exe) {
+    if let Some(aumid) = package_activation(exe.as_deref(), &args, super::app_search::aumid_for_package_exe) {
         if activate_packaged(&aumid).is_ok() {
             return Ok(());
         }
         return shell_open("explorer.exe", Some(&format!("{}{aumid}", super::app_search::APPS_FOLDER_PREFIX)));
     }
     shell_open(target, None)
+}
+
+/// A Store app's own exe (Spotify, Teams…) only starts through its app id. A shortcut that passes arguments
+/// (a Claude artifact app's `--artifact-app=<id>`) runs as itself: activating the app id would drop them.
+fn package_activation(exe: Option<&str>, shortcut_args: &str, aumid_of: impl Fn(&str) -> Option<String>) -> Option<String> {
+    if !shortcut_args.trim().is_empty() {
+        return None;
+    }
+    exe.and_then(aumid_of)
 }
 
 /// `{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\Taskmgr.exe` -> `C:\Windows\System32\Taskmgr.exe`.
@@ -1639,8 +1708,32 @@ mod tests {
 
 #[cfg(test)]
 mod aumid_tests {
-    use super::{RawWindow, own_app_id, pin_claims};
+    use super::{RawWindow, launching_pin, own_app_id, package_activation, pin_claims};
     use windows::Win32::Foundation::HWND;
+
+    #[test]
+    fn a_store_app_window_goes_to_the_shortcut_that_launched_it() {
+        let pin_args = ["".to_string(), "--artifact-app=aacd848755665d4a39efe0ad402688bc".to_string()];
+        let exe = r#""C:\Users\me\AppData\Local\Microsoft\WindowsApps\Claude_pzs8sxrjxfjjc\claude-desktop.exe""#;
+        assert_eq!(launching_pin(&pin_args, &format!("{exe} --artifact-app=aacd848755665d4a39efe0ad402688bc")), Some(1));
+        // A pin without arguments matches every command line: only arguments tell a launch apart.
+        assert_eq!(launching_pin(&pin_args, exe), None);
+        assert_eq!(launching_pin(&pin_args, &format!("{exe} --artifact-app=0000")), None);
+        assert_eq!(launching_pin(&[], exe), None);
+    }
+
+    #[test]
+    fn shortcut_arguments_reach_a_store_app() {
+        let claude = r"C:\Users\me\AppData\Local\Microsoft\WindowsApps\Claude_pzs8sxrjxfjjc\claude-desktop.exe";
+        let aumid_of = |exe: &str| exe.contains("\\WindowsApps\\").then(|| "Claude_pzs8sxrjxfjjc!Claude".to_string());
+        // A plain Store shortcut still opens through its app id.
+        assert_eq!(package_activation(Some(claude), "", aumid_of).as_deref(), Some("Claude_pzs8sxrjxfjjc!Claude"));
+        assert_eq!(package_activation(Some(claude), "  ", aumid_of).as_deref(), Some("Claude_pzs8sxrjxfjjc!Claude"));
+        // A Claude artifact app pins `claude-desktop.exe --artifact-app=<id>`: the app id would open Claude instead.
+        assert_eq!(package_activation(Some(claude), "--artifact-app=aacd848755665d4a39efe0ad402688bc", aumid_of), None);
+        assert_eq!(package_activation(Some(r"C:\Program Files\Brave\brave.exe"), "", aumid_of), None);
+        assert_eq!(package_activation(None, "", aumid_of), None);
+    }
 
     #[test]
     fn web_apps_get_their_own_entry() {
@@ -1663,6 +1756,7 @@ mod aumid_tests {
             exe: exe.into(),
             aumid: aumid.map(Into::into),
             app_id: app_id.map(Into::into),
+            command_line: None,
         };
         let tiktok = window(edge, None, Some(tiktok_id));
         assert!(!pin_claims(Some(edge), None, &tiktok), "the Edge pin must not take the web app");
