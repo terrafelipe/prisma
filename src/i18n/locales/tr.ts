@@ -53,6 +53,7 @@ export const tr: Dictionary = {
   "peripherals.neverRead": "Henüz okunmadı",
   "peripherals.open": "{app} uygulamasını aç",
   "size.auto": "Sığdır",
+  "size.icon": "Simge",
   "menu.appearance": "Görünüm",
   "volume.panelTitle": "Ses",
   "tray.title": "Arka planda",

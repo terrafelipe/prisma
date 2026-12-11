@@ -532,7 +532,7 @@ export function DockContainer() {
       else delete tile.dataset.snap;
       setLiveSpan(spanAt(px, sizes, size));
       const r = tile.getBoundingClientRect();
-      label.textContent = at ?? fmt.format(pxToUnits(px, size));
+      label.textContent = at === "icon" ? t("size.icon") : (at ?? fmt.format(pxToUnits(px, size)));
       label.style.transform = `translateX(calc(${(r.left + r.width / 2 - pill.getBoundingClientRect().left).toFixed(1)}px - 50%))`;
       label.style.opacity = "1";
     };
@@ -618,7 +618,7 @@ export function DockContainer() {
           icon: Maximize2,
           submenu: def.sizes.map((s: Span) => ({
             id: `size-${s}`,
-            label: s === "auto" ? t("size.auto") : s,
+            label: s === "auto" ? t("size.auto") : s === "icon" ? t("size.icon") : s,
             checked: inst.span === s,
             onSelect: () => persist(layout.map((l) => (l.instanceId === inst.instanceId ? { ...l, span: s, width: undefined } : l))),
           })),

@@ -11,7 +11,7 @@
 import { AppWindow, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ExternalLink, Power, Settings, type LucideIcon } from "lucide-react";
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { PanelHeader, Popover, placeBeside } from "../components/ui";
+import { PanelHeader, Popover, placeBeside, spanCss } from "../components/ui";
 import { UsbDriveRows, useUsbDrives } from "./UsbEjectWidget";
 import { getHub, useHub } from "../engine/DataHub";
 import { useI18n } from "../i18n";
@@ -157,6 +157,8 @@ function TrayMenu(props: { menu: MenuState; onAction: (icon: TrayIcon, action: T
 
 export function HiddenTrayButton({ span, preview: previewProp }: WidgetProps) {
   const unit = span === "1x1";
+  // 2x1 / 3x1 preview the first hidden apps' icons on the tile itself.
+  const peek = span === "3x1" ? 7 : span === "2x1" ? 4 : 0;
   const { t } = useI18n();
   const preview = usePreview() || Boolean(previewProp);
   const position = useHub((s) => s.position);
@@ -195,12 +197,13 @@ export function HiddenTrayButton({ span, preview: previewProp }: WidgetProps) {
     if (preview) return;
     void load();
   }, [preview, load]);
-  // The 1x1 tile shows how many apps run in the background: kept roughly current while closed too.
+  // The 1x1 and wider tiles show what runs in the background: kept roughly current while closed too.
+  const counts = unit || peek > 0;
   useEffect(() => {
-    if (preview || open || !unit) return;
+    if (preview || open || !counts) return;
     const timer = window.setInterval(() => void load(), 30_000);
     return () => window.clearInterval(timer);
-  }, [preview, open, unit, load]);
+  }, [preview, open, counts, load]);
   useEffect(() => {
     if (preview || !open) return;
     void load();
@@ -250,12 +253,12 @@ export function HiddenTrayButton({ span, preview: previewProp }: WidgetProps) {
   const label = t("tray.showHidden");
 
   return (
-    <div className="flex h-full shrink-0 items-center">
+    <div className="lb-tray-slot flex h-full shrink-0 items-center">
       <button
         ref={anchor}
         data-testid="tray-chevron"
-        className={`lb-card lb-tray-chevron lb-focus relative flex h-full shrink-0 items-center justify-center gap-1.5 border-none ${unit ? "lb-unit-min" : ""}`}
-        style={{ width: unit ? undefined : "calc(var(--lb-icon) + 10px)", ["--lb-chevron-nudge" as string]: position === "bottom" ? "-1px" : "1px" }}
+        className={`lb-card lb-tray-chevron lb-focus relative flex h-full shrink-0 items-center gap-1.5 border-none ${unit ? "lb-unit-min" : ""} ${peek ? "justify-start px-2.5" : "justify-center"}`}
+        style={{ width: unit ? undefined : peek ? spanCss(span).width : span === "icon" ? "var(--lb-tile-h)" : "calc(var(--lb-icon) + 10px)", ["--lb-chevron-nudge" as string]: position === "bottom" ? "-1px" : "1px" }}
         title={error ?? label}
         aria-label={label}
         aria-expanded={open}
@@ -268,6 +271,10 @@ export function HiddenTrayButton({ span, preview: previewProp }: WidgetProps) {
       >
         <Chevron size={17} strokeWidth={2.2} className="lb-muted" />
         {unit && list.length > 0 && <span className="text-[12px] font-semibold tabular-nums lb-muted">{list.length}</span>}
+        {list.slice(0, peek).map((icon) => (
+          <TrayGlyph key={icon.id} icon={icon} size={16} />
+        ))}
+        {peek > 0 && list.length > peek && <span className="text-[12px] font-semibold tabular-nums lb-muted">+{list.length - peek}</span>}
         {error && <span className="absolute end-[5px] top-[6px] h-1.5 w-1.5 rounded-full" style={{ background: "var(--lb-amber)" }} aria-hidden />}
       </button>
       <Popover anchor={anchor} open={open} onClose={closeCardUnlessQuitting} width={CARD_WIDTH} surface={CARD_SURFACE} testId="tray-card">

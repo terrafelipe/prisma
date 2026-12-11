@@ -53,6 +53,7 @@ export const ja: Dictionary = {
   "peripherals.neverRead": "未取得",
   "peripherals.open": "{app} を開く",
   "size.auto": "自動",
+  "size.icon": "アイコン",
   "menu.appearance": "外観",
   "volume.panelTitle": "サウンド",
   "tray.title": "バックグラウンド",

@@ -1922,7 +1922,9 @@ html[data-eco="true"] .lb-frame-preset {
 }
 
 /* Free width (lib/freeWidth): the slot holds the dragged width and the tile fills it, whatever size it set itself. */
-.lb-free > .lb-card {
+.lb-free > .lb-card,
+.lb-free > .lb-tray-slot,
+.lb-free > .lb-tray-slot > .lb-card {
   width: 100% !important;
 }
 /* End-edge grip: invisible at rest, a short bar fades in on hover; accent while snapped to 1x1 / 2x1 / 3x1. */
@@ -1959,6 +1961,10 @@ html[data-eco="true"] .lb-frame-preset {
   height: 22px;
   background: var(--lb-text);
   opacity: 1;
+}
+/* The strip clips its overflow: on the last tile the grip would hang half outside, out of the mouse's reach. */
+.lb-strip > [data-instance]:last-child > .lb-resize-grip {
+  inset-inline-end: 0;
 }
 [data-snap] > .lb-resize-grip::after {
   background: var(--lb-accent);

@@ -53,6 +53,7 @@ export const fa: Dictionary = {
   "peripherals.neverRead": "هنوز خوانده نشده",
   "peripherals.open": "باز کردن {app}",
   "size.auto": "خودکار",
+  "size.icon": "نماد",
   "menu.appearance": "ظاهر",
   "volume.panelTitle": "صدا",
   "tray.title": "در پس‌زمینه",

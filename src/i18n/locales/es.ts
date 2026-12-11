@@ -53,6 +53,7 @@ export const es: Dictionary = {
   "peripherals.neverRead": "Aún sin leer",
   "peripherals.open": "Abrir {app}",
   "size.auto": "Ajustado",
+  "size.icon": "Icono",
   "menu.appearance": "Apariencia",
   "volume.panelTitle": "Sonido",
   "tray.title": "En segundo plano",

@@ -377,7 +377,7 @@ export function VolumeWidget({ span, preview: previewProp }: WidgetProps) {
   }, [open]);
 
   const label = state.available ? (state.muted ? t("volume.muted") : `${shown}%`) : "–";
-  const wide = span !== "1x1";
+  const wide = span === "2x1" || span === "3x1";
 
   return (
     <>
@@ -389,9 +389,12 @@ export function VolumeWidget({ span, preview: previewProp }: WidgetProps) {
           expanded={open}
           alert={error ? "warn" : null}
           onWheel={onCardWheel}
-          className={`cursor-pointer gap-2 ${wide ? "" : "lb-unit-min"}`}
+          className={`cursor-pointer gap-2 ${span === "1x1" ? "lb-unit-min" : ""}`}
           fit="value"
         >
+          {span === "icon" ? (
+            <VolumeGlyph level={state.available ? level : "muted"} size={18} />
+          ) : (
           <div data-testid="volume-widget" className={`flex min-w-0 items-center gap-2 ${wide ? "w-full" : "justify-center"}`}>
             <NetIcon size={wide ? 17 : 16} className="shrink-0" style={{ color: netType === "disconnected" ? "var(--lb-faint)" : "var(--lb-text)" }} />
             {wide ? (
@@ -408,7 +411,7 @@ export function VolumeWidget({ span, preview: previewProp }: WidgetProps) {
             {wide ? (
               <div className="min-w-0 flex-1 leading-tight">
                 <div className="flex items-baseline justify-between gap-1">
-                  <span className="truncate font-semibold">{t("volume.title")}</span>
+                  <span className="truncate font-semibold">{span === "3x1" && state.deviceName ? state.deviceName : t("volume.title")}</span>
                   <span className="shrink-0 font-semibold tabular-nums">{label}</span>
                 </div>
                 <div className="mt-1 h-1 w-full overflow-hidden rounded-full" style={{ background: "var(--lb-track)" }}>
@@ -420,6 +423,7 @@ export function VolumeWidget({ span, preview: previewProp }: WidgetProps) {
               </div>
             ) : null}
           </div>
+          )}
         </WidgetCard>
       <Popover anchor={ref} open={open && !preview} onClose={() => setOpen(false)} width={340}>
         {panel !== "main" ? (

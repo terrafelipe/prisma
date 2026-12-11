@@ -461,17 +461,20 @@ export function ClockWidget({ span, instance, preview }: WidgetProps) {
       <WidgetCard span={span} cardRef={ref} padded={false} title={formatDateTime(now)}>
         <button
           type="button"
-          className="lb-focus flex h-full w-full flex-col items-center justify-center gap-0.5 border-none bg-transparent px-2.5 leading-none"
+          className={`lb-focus flex h-full w-full flex-col items-center justify-center gap-0.5 border-none bg-transparent ${span === "icon" ? "px-0" : "px-2.5"}`}
           aria-haspopup="dialog"
           aria-expanded={open}
           onClick={() => !preview && setOpen((o) => !o)}
         >
-          <span className="whitespace-nowrap font-semibold tabular-nums" style={{ fontSize: span === "1x1" ? "var(--lb-font)" : "var(--lb-large)" }}>
+          {/* Line heights sit on the lines: the global `button { font: inherit }` reset overrides one on the button. */}
+          <span className="block whitespace-nowrap font-semibold leading-none tabular-nums" style={{ fontSize: span === "2x1" || span === "3x1" ? "var(--lb-large)" : "var(--lb-font)" }}>
             {formatTime(now)}
           </span>
-          <span className="whitespace-nowrap lb-muted" style={{ fontSize: "var(--lb-small)" }}>
-            {span === "1x1" ? formatNumericDate(now) : formatMediumDate(now)}
-          </span>
+          {span !== "icon" && (
+            <span className="block max-w-full truncate leading-[1.15] lb-muted first-letter:uppercase" style={{ fontSize: "var(--lb-small)" }}>
+              {span === "1x1" ? formatNumericDate(now) : span === "3x1" ? formatFullDate(now) : formatMediumDate(now)}
+            </span>
+          )}
         </button>
       </WidgetCard>
       <Popover anchor={ref} open={open} onClose={() => setOpen(false)} width={330} testId="clock-calendar">

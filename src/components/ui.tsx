@@ -15,6 +15,7 @@ import type { ProviderId, Span } from "../types/prisma";
 export function spanCss(span: Span): CSSProperties {
   const units = span === "1x1" ? 1 : span === "2x1" ? 2 : span === "3x1" ? 3 : 0;
   const height = "var(--lb-tile-h)";
+  if (span === "icon") return { width: height, height };
   if (!units) return { height };
   return { width: `calc(var(--lb-unit) * ${units} + var(--lb-gap) * ${units - 1})`, height };
 }
@@ -49,6 +50,7 @@ export function WidgetCard(props: {
 }) {
   const { span, children, onClick, onWheel, className = "", title, cardRef, padded = true, alert, expanded } = props;
   const fit = span === "1x1" ? props.fit : undefined;
+  const icon = span === "icon";
   return (
     <div
       ref={cardRef}
@@ -70,7 +72,7 @@ export function WidgetCard(props: {
       }
       data-alert={alert ?? undefined}
       data-fit={fit}
-      className={`lb-card relative flex shrink-0 items-center overflow-hidden ${onClick ? "lb-focus" : ""} ${padded && !fit ? "px-2.5" : ""} ${className}`}
+      className={`lb-card relative flex shrink-0 items-center overflow-hidden ${onClick ? "lb-focus" : ""} ${padded && !fit && !icon ? "px-2.5" : ""} ${icon ? "justify-center" : ""} ${className}`}
       style={fit ? { height: spanCss(span).height } : spanCss(span)}
     >
       {children}

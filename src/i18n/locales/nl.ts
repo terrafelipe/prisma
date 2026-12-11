@@ -53,6 +53,7 @@ export const nl: Dictionary = {
   "peripherals.neverRead": "Nog niet gelezen",
   "peripherals.open": "{app} openen",
   "size.auto": "Passend",
+  "size.icon": "Pictogram",
   "menu.appearance": "Weergave",
   "volume.panelTitle": "Geluid",
   "tray.title": "Op de achtergrond",

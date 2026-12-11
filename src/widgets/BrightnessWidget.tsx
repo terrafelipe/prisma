@@ -126,10 +126,10 @@ export function BrightnessWidget({ span, preview: previewProp }: WidgetProps) {
   return (
     <>
       <WidgetCard span={span} cardRef={card} title={error ?? t("widget.brightness.name")} onClick={() => !preview && list.length > 0 && setOpen((o) => !o)}>
-        <div data-testid="brightness-tile" className="flex w-full min-w-0 items-center gap-2">
+        <div data-testid="brightness-tile" className={`flex w-full min-w-0 items-center gap-2 ${span === "icon" ? "justify-center" : ""}`}>
           <Icon size={18} className="shrink-0" style={{ color: "var(--lb-amber)" }} />
-          {span === "1x1" ? (
-            <div className="min-w-0 leading-tight">
+          {span === "icon" ? null : span === "1x1" ? (
+            <div className="min-w-0 leading-[1.1]">
               <div className="font-semibold tabular-nums" style={{ fontSize: "var(--lb-large)" }}>
                 {main ? formatPercent(main.percent) : "–"}
               </div>

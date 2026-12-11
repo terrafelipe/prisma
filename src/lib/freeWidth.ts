@@ -4,7 +4,7 @@
 import type { SizeTokens, Span } from "../types/prisma";
 
 const UNITS: Partial<Record<Span, number>> = { "1x1": 1, "2x1": 2, "3x1": 3 };
-/** Pull toward 1x1 / 2x1 / 3x1 when the edge comes this close. */
+/** Pull toward icon / 1x1 / 2x1 / 3x1 when the edge comes this close. */
 export const SNAP_PX = 8;
 
 export const unitsToPx = (u: number, s: SizeTokens) => u * (s.unit + s.gap) - s.gap;
@@ -13,8 +13,9 @@ export const pxToUnits = (px: number, s: SizeTokens) => (px + s.gap) / (s.unit +
 /** The sizes a dragged width can show, narrowest first; "auto" hugs its content, so it has no width to drag to. */
 function steps(sizes: Span[], s: SizeTokens): [Span, number][] {
   return sizes
-    .filter((sp) => UNITS[sp] !== undefined)
-    .map((sp): [Span, number] => [sp, unitsToPx(UNITS[sp]!, s)])
+    .filter((sp) => sp === "icon" || UNITS[sp] !== undefined)
+    // The icon tile is square: as wide as the tile is tall (--lb-tile-h).
+    .map((sp): [Span, number] => [sp, sp === "icon" ? s.height - 2 * s.padding - 2 : unitsToPx(UNITS[sp]!, s)])
     .sort((a, b) => a[1] - b[1]);
 }
 
