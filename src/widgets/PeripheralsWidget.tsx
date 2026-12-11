@@ -3,7 +3,7 @@
 
 import { ExternalLink, Headphones, Mouse, Zap } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Popover } from "../components/ui";
+import { PanelHeader, Popover } from "../components/ui";
 import { useI18n } from "../i18n";
 import { ipc } from "../lib/ipc";
 import { useNow, usePolled } from "../lib/hooks";
@@ -100,28 +100,27 @@ function Row({ p, now }: { p: Peripheral; now: number }) {
   const minutes = p.readAt === null ? null : Math.floor((now - p.readAt) / 60000);
   const read = minutes === null ? t("peripherals.neverRead") : minutes < 1 ? t("peripherals.readNow") : t("peripherals.readAgo", { n: minutes });
   return (
-    <li className="rounded-[10px] p-2.5" style={{ background: "var(--lb-card)" }}>
+    <li className="lb-sec gap-2">
       <div className="flex items-center gap-2.5">
         <span style={{ color }}>
           <DeviceIcon id={p.id} size={18} />
         </span>
         <div className="min-w-0 flex-1 leading-tight">
-          <div className="truncate text-[12.5px] font-semibold">{t(p.id === "mouse" ? "peripherals.mouse" : "peripherals.headset", { name: p.name })}</div>
-          <div className="text-[11px] lb-faint">{t(`peripherals.${p.charge}`)}</div>
+          <div className="truncate font-semibold">{t(p.id === "mouse" ? "peripherals.mouse" : "peripherals.headset", { name: p.name })}</div>
+          <div className="text-[12px] lb-muted">{t(`peripherals.${p.charge}`)}</div>
         </div>
-        <div className="text-[20px] font-semibold tabular-nums" style={{ color, transition: `color ${EASE}` }}>
+        <div className="text-[15px] font-semibold tabular-nums" style={{ color, transition: `color ${EASE}` }}>
           {p.percent === null ? "–" : `${pct}%`}
         </div>
       </div>
-      <div className="my-2 h-1.5 w-full overflow-hidden rounded-full" style={{ background: "var(--lb-track)" }}>
+      <div className="h-1.5 w-full overflow-hidden rounded-full" style={{ background: "var(--lb-track)" }}>
         <div className="h-full rounded-full" style={{ width: `${p.percent ?? 0}%`, background: color, transition: `width ${EASE}, background ${EASE}` }} />
       </div>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[10.5px] tabular-nums lb-faint">{read}</span>
+        <span className="text-[11px] tabular-nums lb-faint">{read}</span>
         {p.app && (
           <button
-            className="lb-icon-btn lb-focus flex h-7 items-center gap-1.5 px-2.5 text-[11.5px] font-semibold"
-            style={{ background: "var(--lb-track)" }}
+            className="lb-p-btn lb-focus -me-1.5"
             onClick={() => void ipc.launchApp(p.app!)}
           >
             {t("peripherals.open", { app: p.id === "mouse" ? "A HUB" : "MCHOSE HUB" })}
@@ -174,8 +173,8 @@ export function PeripheralsWidget({ preview }: WidgetProps) {
         )}
       </div>
       <Popover anchor={ref} open={open} onClose={() => setOpen(false)} width={320} testId="peripherals-flyout">
-        <div className="mb-2 font-semibold">{t("widget.peripherals.name")}</div>
-        <ul className="flex flex-col gap-1.5">
+        <PanelHeader title={t("widget.peripherals.name")} />
+        <ul className="mt-2 flex flex-col gap-2 p-0">
           {list.map((p) => (
             <Row key={p.id} p={p} now={now} />
           ))}

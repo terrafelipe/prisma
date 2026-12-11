@@ -10,14 +10,14 @@ import { LogicalSize, PhysicalPosition } from "@tauri-apps/api/dpi";
 import { availableMonitors, getCurrentWindow, monitorFromPoint } from "@tauri-apps/api/window";
 import { Music, Pause, PictureInPicture2, Play, SkipBack, SkipForward, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Popover, WidgetCard } from "../components/ui";
+import { PanelHeader, Popover, WidgetCard } from "../components/ui";
 import { useI18n } from "../i18n";
 import { clamp, formatClock } from "../lib/format";
 import { broadcast, errorMessage, ipc, subscribe } from "../lib/ipc";
 import { useAmbientColors } from "../lib/useAmbient";
 import { useMedia, useNow, usePreview } from "../lib/hooks";
 import type { AppAudio, MediaState, WidgetProps } from "../types/prisma";
-import { wheelStep } from "./VolumeWidget";
+import { AppVolumeRow, wheelStep } from "./VolumeWidget";
 import { exeKey } from "../lib/dockApps";
 
 // Detached state + floating window position, shared by the dock and the mini-player window (same origin).
@@ -196,6 +196,25 @@ function sourceName(aumid: string): string {
 function sourceSession(apps: AppAudio[], sourceApp: string): AppAudio | undefined {
   const key = exeKey(sourceApp);
   return key ? apps.find((a) => !a.isSystem && exeKey(a.exe) === key) : undefined;
+}
+
+/** The playing app's own volume in the flyout, when its mixer entry can be found. */
+function SourceVolume({ sourceApp }: { sourceApp: string }) {
+  const [apps, setApps] = useState<AppAudio[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void ipc.getAudioSessions().then((list) => alive && setApps(list), () => alive && setApps([]));
+    return () => void (alive = false);
+  }, [sourceApp]);
+  const app = apps && sourceSession(apps, sourceApp);
+  if (!app) return null;
+  return (
+    <div className="lb-sec px-2 py-1.5" data-testid="media-app-volume">
+      <AppVolumeRow app={app} onChanged={setApps} onError={setError} />
+      {error && <div className="truncate px-1 text-[12px]" style={{ color: "var(--lb-red)" }} title={error}>{error}</div>}
+    </div>
+  );
 }
 
 /** Position now: the player's last report advanced by the time spent playing since. */
@@ -482,31 +501,45 @@ export function MediaController({ span }: WidgetProps) {
   const title = error ?? `${media.title} · ${secondLine} · ${state}\n${t("media.wheelHint")}`;
 
   const flyout = (
-    <Popover anchor={cardRef} open={open} onClose={() => setOpen(false)} width={280} testId="media-flyout">
-      <div className="mb-3 flex aspect-square w-full items-center justify-center overflow-hidden rounded-[12px]" style={{ background: "var(--lb-card-hover)" }}>
-        {media.thumbnail ? <img src={media.thumbnail} alt="" className="h-full w-full object-cover" draggable={false} /> : <Music size={48} className="lb-muted" />}
+    <Popover anchor={cardRef} open={open} onClose={() => setOpen(false)} width={300} testId="media-flyout">
+      <div className="flex flex-col gap-2">
+        <PanelHeader title={playing ? t("media.playing") : t("media.paused")} meta={sourceName(media.sourceApp)} />
+        <div className="flex h-[190px] w-full items-center justify-center overflow-hidden" style={{ borderRadius: "calc(var(--lb-menu-radius) - 10px)", background: "var(--lb-card-hover)" }}>
+          {media.thumbnail ? <img src={media.thumbnail} alt="" className="h-full w-full object-cover" draggable={false} /> : <Music size={48} className="lb-muted" />}
+        </div>
+        <div className="px-1.5 leading-snug">
+          <div className="truncate font-semibold">{media.title}</div>
+          <div className="truncate text-[12px] lb-muted">{secondLine}</div>
+        </div>
+        {media.canSeek && media.durationMs > 0 && (
+          <div className="relative -mx-1 h-[9px]">
+            <SeekBar media={media} onError={setError} />
+          </div>
+        )}
+        <div dir="ltr" className="flex items-center justify-center gap-4">
+          <button className="lb-icon-btn lb-focus h-9 w-9" disabled={!media.canPrevious} onClick={() => run("previous")} aria-label={t("common.previous")}>
+            <SkipBack size={18} fill="currentColor" />
+          </button>
+          <button className="lb-icon-btn lb-focus h-10 w-10" style={{ background: "var(--lb-accent)", color: "#fff" }} onClick={() => run("toggle")} aria-label={playing ? t("common.pause") : t("common.play")}>
+            {playing ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" className="translate-x-[1px]" />}
+          </button>
+          <button className="lb-icon-btn lb-focus h-9 w-9" disabled={!media.canNext} onClick={() => run("next")} aria-label={t("common.next")}>
+            <SkipForward size={18} fill="currentColor" />
+          </button>
+        </div>
+        <SourceVolume sourceApp={media.sourceApp} />
+        <div className="lb-p-foot">
+          {media.isLiner && (
+            <button className="lb-p-btn lb-focus" onClick={openLiner}>
+              {t("media.showLiner")}
+            </button>
+          )}
+          <span className="flex-1" />
+          <button className="lb-p-btn lb-focus" onClick={detach}>
+            <PictureInPicture2 size={14} /> {t("media.detach")}
+          </button>
+        </div>
       </div>
-      <div className="truncate font-semibold">{media.title}</div>
-      <div className="mb-3 truncate lb-muted" style={{ fontSize: "var(--lb-small)" }}>{secondLine}</div>
-      <div dir="ltr" className="flex items-center justify-center gap-4">
-        <button className="lb-icon-btn lb-focus h-9 w-9" disabled={!media.canPrevious} onClick={() => run("previous")} aria-label={t("common.previous")}>
-          <SkipBack size={18} fill="currentColor" />
-        </button>
-        <button className="lb-icon-btn lb-focus h-11 w-11" style={{ background: "var(--lb-accent)", color: "#fff" }} onClick={() => run("toggle")} aria-label={playing ? t("common.pause") : t("common.play")}>
-          {playing ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" className="translate-x-[1px]" />}
-        </button>
-        <button className="lb-icon-btn lb-focus h-9 w-9" disabled={!media.canNext} onClick={() => run("next")} aria-label={t("common.next")}>
-          <SkipForward size={18} fill="currentColor" />
-        </button>
-      </div>
-      {media.isLiner && (
-        <button className="lb-icon-btn lb-focus mt-3 h-8 w-full text-[12px] font-semibold" style={{ background: "var(--lb-track)" }} onClick={openLiner}>
-          {t("media.showLiner")}
-        </button>
-      )}
-      <button className="lb-icon-btn lb-focus mt-2 flex h-8 w-full items-center justify-center gap-1.5 text-[12px] font-semibold" style={{ background: "var(--lb-track)" }} onClick={detach}>
-        <PictureInPicture2 size={13} strokeWidth={2.4} /> {t("media.detach")}
-      </button>
     </Popover>
   );
 
@@ -528,8 +561,8 @@ export function MediaController({ span }: WidgetProps) {
           />
         )}
         {/* Clicks fall through to the artwork button except on the transport controls. */}
-        <div className={`pointer-events-none relative flex h-full w-full min-w-0 items-center gap-2${aboveSeek}`}>
-          {meta}
+        <div className={`pointer-events-none relative flex h-full w-full min-w-0 items-center gap-2${aboveSeek}${span === "1x1" ? " justify-center" : ""}`}>
+          {span !== "1x1" && meta}
           {transport}
         </div>
         {seekBar}
@@ -545,7 +578,7 @@ export function MediaController({ span }: WidgetProps) {
     <WidgetCard span={span} title={title} onWheel={onWheel} onClick={toggle} expanded={toggle ? open : undefined} alert={error ? "warn" : null} cardRef={cardRef} padded={false} className="cursor-pointer ps-1 pe-2">
       <div className={`flex h-full w-full items-center gap-2${aboveSeek}`}>
         {art}
-        {meta}
+        {span !== "1x1" && meta}
         {transport}
       </div>
       {seekBar}

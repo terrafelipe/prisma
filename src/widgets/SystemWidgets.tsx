@@ -4,6 +4,7 @@
 // load, the apps using the most memory, VRAM and every fixed drive.
 
 import {
+  Activity,
   ArrowDown,
   ArrowUp,
   BatteryCharging,
@@ -27,7 +28,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BluetoothView, WifiView } from "../components/SystemMenu";
-import { Popover, ProgressBar, Sparkline, StableValue, WidgetCard, usageColor } from "../components/ui";
+import { PanelHeader, Popover, ProgressBar, Sparkline, StableValue, WidgetCard, usageColor } from "../components/ui";
 import { useI18n, type Translate, type TranslationKey } from "../i18n";
 import { formatBytesPerSecond, formatGb, formatPercent } from "../lib/format";
 import { errorMessage, ipc } from "../lib/ipc";
@@ -160,7 +161,7 @@ export function QuickTogglesWidget({ span }: WidgetProps) {
       <TogglePill icon={RadioTower} label={t("toggle.hotspot")} on={state("hotspot")} busy={busy === "hotspot"} onClick={() => void toggle("hotspot")} showLabel={showLabel} />
       <TogglePill
         icon={Moon}
-        label={t("toggle.focus")}
+        label={t("sysmenu.dnd")}
         on={settings?.doNotDisturb ?? false}
         busy={false}
         showLabel={showLabel}
@@ -294,18 +295,18 @@ function useSystemDetails(open: boolean): SystemDetails | null {
 function MonitorBlock(props: { icon: LucideIcon; color: string; title: string; value: ReactNode; children: ReactNode; wide?: boolean }) {
   const { icon: Icon, color, title, value, children, wide } = props;
   return (
-    <section className={`min-w-0 rounded-[8px] p-2.5 ${wide ? "col-span-2" : ""}`} style={{ background: "var(--lb-card)" }}>
-      <header className="mb-1.5 flex items-center gap-1.5">
-        <Icon size={13} strokeWidth={2.4} style={{ color }} className="shrink-0" />
-        <span className="truncate text-[11.5px] font-semibold">{title}</span>
-        <span className="ms-auto shrink-0 text-[11.5px] font-semibold tabular-nums">{value}</span>
+    <section className={`lb-sec gap-1.5 ${wide ? "col-span-2" : ""}`}>
+      <header className="lb-sec-h">
+        <Icon size={14} strokeWidth={2.2} style={{ color }} className="shrink-0" />
+        <span className="min-w-0 flex-1 truncate">{title}</span>
+        <span className="shrink-0 tabular-nums">{value}</span>
       </header>
       {children}
     </section>
   );
 }
 
-const CHART_W = 168;
+const CHART_W = 160;
 
 /** « Libérer la RAM »: trims other apps' working sets (not the foreground app); shows what was freed. */
 function ClearRamButton() {
@@ -326,8 +327,8 @@ function ClearRamButton() {
       data-testid="clear-ram"
       disabled={state === "busy"}
       onClick={run}
-      className="ms-auto shrink-0 rounded-[6px] px-2 py-0.5 text-[10.5px] font-semibold disabled:opacity-60"
-      style={{ background: "var(--lb-track)", color: "var(--lb-text)" }}
+      className="lb-p-btn lb-focus"
+      data-accent
       aria-live="polite"
     >
       {state === "busy" ? t("monitor.clearing") : typeof state === "number" ? t("monitor.cleared", { size: formatGb(state / GIB) }) : t("monitor.clearRam")}
@@ -345,12 +346,10 @@ function SystemMonitorPanel({ history, open }: { history: TelemetrySample[]; ope
   const cores = details?.cores ?? [];
   const topMax = details?.topMemory[0]?.bytes ?? 1;
   return (
-    <div data-testid="system-monitor">
-      <div className="mb-2 flex items-baseline justify-between">
-        <span className="font-semibold">{t("monitor.title")}</span>
-        <span className="text-[11px] lb-faint">{t("monitor.lastMinute")}</span>
-      </div>
-      <div className="grid grid-cols-2 gap-1.5">
+    <div data-testid="system-monitor" className="flex min-h-0 flex-col gap-2">
+      <PanelHeader title={t("monitor.title")} meta={t("monitor.lastMinute")} />
+      <div className="lb-p-scroll lb-thin-scroll">
+      <div className="grid grid-cols-2 gap-2">
         <MonitorBlock icon={Cpu} color="var(--lb-accent)" title={t("metric.cpu")} value={formatPercent(last.cpuPercent)}>
           <Sparkline values={series((s) => s.cpuPercent)} width={CHART_W} height={30} max={100} />
           {cores.length > 0 && (
@@ -363,10 +362,7 @@ function SystemMonitorPanel({ history, open }: { history: TelemetrySample[]; ope
         </MonitorBlock>
         <MonitorBlock icon={MemoryStick} color="var(--lb-purple)" title={t("metric.ram")} value={`${formatGb(last.ramUsedGb)} / ${formatGb(last.ramTotalGb)}`}>
           <Sparkline values={series((s) => s.ramUsedGb)} width={CHART_W} height={30} color="var(--lb-purple)" max={last.ramTotalGb} />
-          <div className="mt-1.5 flex items-center gap-2 text-[10.5px] tabular-nums lb-faint">
-            <span>{formatPercent(last.ramPercent)}</span>
-            <ClearRamButton />
-          </div>
+          <div className="text-[11px] tabular-nums lb-faint">{formatPercent(last.ramPercent)}</div>
         </MonitorBlock>
         {last.gpuPercent !== null && (
           <MonitorBlock icon={Gpu} color="var(--lb-green)" title={details?.gpuName ? shortGpuName(details.gpuName) : t("metric.gpu")} value={formatPercent(last.gpuPercent)}>
@@ -374,7 +370,7 @@ function SystemMonitorPanel({ history, open }: { history: TelemetrySample[]; ope
             {last.vramUsedGb !== null && last.vramTotalGb !== null && (
               <div className="mt-1.5">
                 <ProgressBar value={(last.vramUsedGb / last.vramTotalGb) * 100} color="var(--lb-green)" height={4} />
-                <div className="mt-1 text-[10.5px] tabular-nums lb-faint">{t("monitor.vram", { used: formatGb(last.vramUsedGb), total: formatGb(last.vramTotalGb) })}</div>
+                <div className="mt-1 text-[11px] tabular-nums lb-faint">{t("monitor.vram", { used: formatGb(last.vramUsedGb), total: formatGb(last.vramTotalGb) })}</div>
               </div>
             )}
           </MonitorBlock>
@@ -389,7 +385,7 @@ function SystemMonitorPanel({ history, open }: { history: TelemetrySample[]; ope
           <div className="mt-1">
             <Sparkline values={series((s) => s.netUpBps)} width={CHART_W} height={14} color="var(--lb-accent)" />
           </div>
-          <div className="mt-1.5 flex items-center gap-2 text-[10.5px] tabular-nums">
+          <div className="flex items-center gap-2 text-[11px] tabular-nums">
             <span className="flex items-center gap-0.5" style={{ color: "var(--lb-green)" }}><ArrowDown size={10} strokeWidth={2.6} />{formatBytesPerSecond(last.netDownBps)}</span>
             <span className="flex items-center gap-0.5" style={{ color: "var(--lb-accent)" }}><ArrowUp size={10} strokeWidth={2.6} />{formatBytesPerSecond(last.netUpBps)}</span>
           </div>
@@ -398,7 +394,7 @@ function SystemMonitorPanel({ history, open }: { history: TelemetrySample[]; ope
           {details ? (
             <ul className="flex flex-col gap-1">
               {details.topMemory.map((p) => (
-                <li key={p.name} className="flex items-center gap-2 text-[11.5px]">
+                <li key={p.name} className="flex items-center gap-2 text-[12px]">
                   <span className="w-[120px] shrink-0 truncate" title={p.processes > 1 ? `${p.name} (${p.processes})` : p.name}>{p.name}</span>
                   <span className="h-[4px] min-w-0 flex-1 overflow-hidden rounded-full" style={{ background: "var(--lb-track)" }}>
                     <span className="block h-full rounded-full" style={{ width: `${(p.bytes / topMax) * 100}%`, background: "var(--lb-purple)" }} />
@@ -408,7 +404,7 @@ function SystemMonitorPanel({ history, open }: { history: TelemetrySample[]; ope
               ))}
             </ul>
           ) : (
-            <div className="text-[11px] lb-faint">{t("common.loading")}</div>
+            <div className="text-[12px] lb-faint">{t("common.loading")}</div>
           )}
         </MonitorBlock>
         <MonitorBlock icon={HardDrive} color="var(--lb-accent)" title={t("monitor.disks")} value="" wide>
@@ -416,7 +412,7 @@ function SystemMonitorPanel({ history, open }: { history: TelemetrySample[]; ope
             {(details?.drives ?? [{ root: "", freeGb: last.diskFreeGb, totalGb: last.diskTotalGb }]).map((d) => {
               const used = d.totalGb > 0 ? 100 - (d.freeGb / d.totalGb) * 100 : 0;
               return (
-                <li key={d.root || "system"} className="flex items-center gap-2 text-[11.5px]">
+                <li key={d.root || "system"} className="flex items-center gap-2 text-[12px]">
                   <span className="w-[22px] shrink-0 font-semibold">{d.root}</span>
                   <span className="min-w-0 flex-1">
                     <ProgressBar value={used} color={used > 90 ? "var(--lb-red)" : "var(--lb-accent)"} height={4} />
@@ -427,6 +423,15 @@ function SystemMonitorPanel({ history, open }: { history: TelemetrySample[]; ope
             })}
           </ul>
         </MonitorBlock>
+      </div>
+      </div>
+      <div className="lb-p-foot">
+        <button type="button" className="lb-p-btn lb-focus" onClick={() => void ipc.openWinxItem("taskmgr")}>
+          <Activity size={14} />
+          {t("winx.taskmgr")}
+        </button>
+        <span className="flex-1" />
+        <ClearRamButton />
       </div>
     </div>
   );
@@ -623,7 +628,7 @@ export function KeyboardLayoutWidget({ span }: WidgetProps) {
       </WidgetCard>
       <Popover anchor={cardRef} open={open} onClose={() => setOpen(false)} width={280} testId="keyboard-flyout">
         <div className="mb-1 font-semibold">{t("widget.keyboard.name")}</div>
-        {error && <div className="mb-1 text-[11.5px]" style={{ color: "var(--lb-red)" }}>{error}</div>}
+        {error && <div className="mb-1 text-[12px]" style={{ color: "var(--lb-red)" }}>{error}</div>}
         {!layouts ? (
           <div className="px-1.5 py-4 text-center text-[12px] lb-muted">{t("common.loading")}</div>
         ) : (
@@ -641,7 +646,7 @@ export function KeyboardLayoutWidget({ span }: WidgetProps) {
                 <span className="w-8 shrink-0 text-[11px] font-semibold tracking-wide" style={{ color: l.active ? "var(--lb-accent)" : "var(--lb-muted)" }}>
                   {l.code}
                 </span>
-                <span className="min-w-0 flex-1 truncate text-[12.5px] font-semibold">{l.name}</span>
+                <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">{l.name}</span>
                 {l.active && <Check size={15} strokeWidth={2.6} className="shrink-0" style={{ color: "var(--lb-accent)" }} />}
               </button>
             ))}

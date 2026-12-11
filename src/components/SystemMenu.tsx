@@ -1,7 +1,7 @@
 // The Windows button at the far left of the dock, right against the app icons, and its menu laid out
 // like the Windows 11 Start menu in glass: app search on top, the Prisma pins as an « Épinglé » grid,
-// option rows with liquid glass switches (network, Bluetooth, Mode Clear, Ambiance Musique, Do not
-// disturb) and Windows settings, and the user + power footer (lock, sleep, restart and shut down, the last two behind an
+// option rows with liquid glass switches (network, Bluetooth, Mode Clear, Ambiance Musique) and
+// Windows settings, and the user + power footer (lock, sleep, restart and shut down, the last two behind an
 // in-menu confirmation). Closes on an outside click or Escape.
 
 import {
@@ -12,7 +12,6 @@ import {
   LayoutGrid,
   EthernetPort,
   Lock,
-  Moon,
   Droplets,
   Ellipsis,
   Gamepad2,
@@ -61,18 +60,16 @@ import type { AppHit, BtDevice, ThemeId, WifiNetwork } from "../types/prisma";
 
 /** Icons share one stroke weight across the button and the menu. */
 const STROKE = 1.75;
-/** Start-menu surface: radius 24, padding 14 -> inner tiles and rows use 24 - 14 = 10. */
-const RADIUS = 24;
-const PAD = 14;
-const INNER = RADIUS - PAD;
+/** Rows and app cells; the card itself follows the bar's radius (`--lb-menu-radius`). */
+const INNER = 9;
 /** Width of the Start-style menu (the native-options list keeps the same card). */
 const MENU_WIDTH = 540;
 /** Pinned grid: 6 columns x 2 rows, like the Windows 11 Start menu. */
 const PINNED_MAX = 12;
 
 const SURFACE: CSSProperties = {
-  borderRadius: RADIUS,
-  padding: PAD,
+  borderRadius: "var(--lb-menu-radius)",
+  padding: 10,
   background: "var(--lb-menu)",
   border: "1px solid rgb(255 255 255 / 0.14)",
   boxShadow: "inset 0 1px 0 rgb(255 255 255 / 0.16), inset 0 0 0 1px rgb(255 255 255 / 0.03), var(--lb-shadow)",
@@ -105,7 +102,8 @@ export function BrandGlyph() {
         </linearGradient>
       </defs>
       <rect x="0.6" y="0.6" width="22.8" height="10.8" rx="5.4" fill="url(#lb-cap-body)" stroke="url(#lb-cap-rim)" strokeWidth="1.1" />
-      <rect x="3" y="2.3" width="18" height="3.6" rx="1.8" fill="#fff" fillOpacity="0.26" />
+      <rect x="2.5" y="2.4" width="19" height="7.2" rx="3.6" fill="none" style={{ stroke: "var(--lb-text)" }} strokeOpacity="0.45" strokeWidth="0.6" />
+      <rect x="4" y="2.4" width="16" height="2.4" rx="1.2" fill="#fff" fillOpacity="0.26" />
       <path d="M6.5 11.15H17.5" stroke="url(#lb-cap-prism)" strokeWidth="0.9" strokeLinecap="round" />
     </svg>
   );
@@ -118,41 +116,42 @@ function AppCell({ name, iconKey, onClick, onContextMenu, active, testId }: { na
       data-testid={testId}
       data-active={active || undefined}
       title={name}
-      className="lb-row lb-focus flex min-w-0 flex-col items-center gap-1.5 border-none bg-transparent px-1 pb-1.5 pt-2.5"
-      style={{ borderRadius: INNER, color: "var(--lb-text)" }}
+      className="lb-row lb-focus flex min-w-0 flex-col items-center gap-1.5 border-none bg-transparent px-0.5 py-2"
+      style={{ borderRadius: 10, color: "var(--lb-text)" }}
       onClick={onClick}
       onContextMenu={onContextMenu}
     >
-      <AppIcon iconKey={iconKey} size={30} />
-      <span className="line-clamp-2 w-full text-center text-[11px] leading-tight">{name}</span>
+      <AppIcon iconKey={iconKey} size={34} />
+      <span className="line-clamp-2 w-full text-center text-[12px] leading-tight">{name}</span>
     </button>
   );
 }
 
 /** One option at the bottom of the Start menu: icon, name and the liquid glass switch (or a chevron for
  *  links such as Ethernet / Windows settings). The whole row toggles; the switch mirrors it. */
-function OptionRow(props: { icon: LucideIcon; label: string; title: string; checked?: boolean | null; busy?: boolean; onClick: () => void; testId: string; onMore?: () => void; moreLabel?: string }) {
-  const { icon: Icon, label, title, checked, busy, onClick, testId, onMore, moreLabel } = props;
+function OptionRow(props: { icon: LucideIcon; label: string; title: string; checked?: boolean | null; busy?: boolean; onClick: () => void; testId: string; onMore?: () => void; moreLabel?: string; meta?: string }) {
+  const { icon: Icon, label, title, checked, busy, onClick, testId, onMore, moreLabel, meta } = props;
   const isSwitch = checked !== undefined;
   return (
     <div
       data-testid={testId}
       title={title}
-      className="lb-row flex min-w-0 items-center gap-2.5 py-1.5 ps-2.5 pe-2"
-      style={{ borderRadius: INNER, background: "rgb(255 255 255 / 0.05)", boxShadow: "inset 0 0 0 1px rgb(255 255 255 / 0.07)", opacity: busy ? 0.6 : 1 }}
+      className="lb-row -mx-1.5 flex min-h-[32px] min-w-0 items-center gap-2.5 px-1.5"
+      style={{ borderRadius: INNER, opacity: busy ? 0.6 : 1 }}
     >
       <Icon size={16} strokeWidth={STROKE} className="shrink-0" style={{ color: checked ? "var(--lb-accent)" : "var(--lb-muted)" }} />
-      <span className="min-w-0 flex-1 truncate text-[12px] font-medium">{label}</span>
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      {meta && <span className="shrink-0 text-[12px] lb-muted">{meta}</span>}
       {onMore && (
-        <button data-testid={`${testId}-more`} className="lb-icon-btn lb-focus h-6 w-6 shrink-0" style={{ borderRadius: INNER - 4 }} aria-label={moreLabel} title={moreLabel} onClick={onMore}>
+        <button data-testid={`${testId}-more`} className="lb-icon-btn lb-focus h-6 w-6 shrink-0" style={{ borderRadius: 7 }} aria-label={moreLabel} title={moreLabel} onClick={onMore}>
           <Ellipsis size={15} strokeWidth={STROKE} />
         </button>
       )}
       {isSwitch ? (
         <LiquidGlassToggle size={20} label={label} onText="" offText="" checked={checked === true} disabled={busy || checked === null} onChange={onClick} />
       ) : (
-        <button className="lb-icon-btn lb-focus h-7 w-7 shrink-0" style={{ borderRadius: INNER - 3 }} aria-label={title} onClick={onClick}>
-          <ChevronRight className="rtl-flip" size={15} strokeWidth={STROKE} />
+        <button className="lb-icon-btn lb-focus h-7 w-7 shrink-0" style={{ borderRadius: 8 }} aria-label={title} onClick={onClick}>
+          <ChevronRight className="rtl-flip lb-faint" size={15} strokeWidth={STROKE} />
         </button>
       )}
     </div>
@@ -162,8 +161,8 @@ function OptionRow(props: { icon: LucideIcon; label: string; title: string; chec
 /** Footer icon button (Prisma settings, native options, power). */
 function FooterButton({ icon: Icon, label, onClick, testId, expanded }: { icon: LucideIcon; label: string; onClick: () => void; testId: string; expanded?: boolean }) {
   return (
-    <button data-testid={testId} title={label} aria-label={label} aria-expanded={expanded} className="lb-icon-btn lb-focus h-9 w-9" style={{ borderRadius: INNER }} onClick={onClick}>
-      <Icon size={17} strokeWidth={STROKE} />
+    <button data-testid={testId} title={label} aria-label={label} aria-expanded={expanded} className="lb-p-btn lb-focus w-[28px] justify-center p-0!" onClick={onClick}>
+      <Icon size={16} strokeWidth={STROKE} />
     </button>
   );
 }
@@ -214,7 +213,7 @@ function SubHeader({ title, onBack, action, radio }: { title: string; onBack?: (
         <span className="min-w-0 flex-1 truncate px-2 py-1.5 text-[13px] font-semibold">{title}</span>
       )}
       {action && Action && (
-        <button className="lb-icon-btn lb-focus h-7 w-7 shrink-0" style={{ borderRadius: INNER - 3 }} aria-label={action.label} title={action.label} onClick={action.onClick}>
+        <button className="lb-icon-btn lb-focus h-7 w-7 shrink-0" style={{ borderRadius: 8 }} aria-label={action.label} title={action.label} onClick={action.onClick}>
           <Action size={14} strokeWidth={STROKE} className={action.spinning ? "animate-spin" : undefined} />
         </button>
       )}
@@ -320,14 +319,14 @@ export function WifiView({ radioOn, onBack, openPage, radio }: { radioOn: boolea
                 <Icon size={16} strokeWidth={STROKE} className="shrink-0" style={{ color: n.connected ? "var(--lb-accent)" : "var(--lb-muted)" }} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[12px] font-medium">{n.ssid}</span>
-                  <span className="flex items-center gap-1 text-[10.5px] lb-muted">
+                  <span className="flex items-center gap-1 text-[11px] lb-muted">
                     {n.secured && <Lock size={9} strokeWidth={2.2} className="shrink-0" />}
                     {state}
                   </span>
                 </span>
                 <button
                   className="lb-focus shrink-0 border-none px-2.5 py-1 text-[11px] font-semibold"
-                  style={{ borderRadius: INNER - 4, background: n.connected ? "rgb(255 255 255 / 0.08)" : "var(--lb-accent)", color: n.connected ? "var(--lb-text)" : "#fff" }}
+                  style={{ borderRadius: 7, background: n.connected ? "rgb(255 255 255 / 0.08)" : "var(--lb-accent)", color: n.connected ? "var(--lb-text)" : "#fff" }}
                   disabled={busy !== null}
                   onClick={() => act(n)}
                 >
@@ -424,7 +423,7 @@ export function BluetoothView({ radioOn, onBack, openPage, radio }: { radioOn: b
                 <Icon size={16} strokeWidth={STROKE} className="shrink-0" style={{ color: d.connected ? "var(--lb-accent)" : "var(--lb-muted)" }} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[12px] font-medium">{d.name}</span>
-                  <span className="block text-[10.5px] lb-muted">{d.connected ? t("sysmenu.connected") : t("bt.paired")}</span>
+                  <span className="block text-[11px] lb-muted">{d.connected ? t("sysmenu.connected") : t("bt.paired")}</span>
                 </span>
                 <ChevronRight size={14} strokeWidth={STROKE} className="rtl-flip shrink-0 lb-faint" />
               </button>
@@ -433,7 +432,7 @@ export function BluetoothView({ radioOn, onBack, openPage, radio }: { radioOn: b
         </div>
         {(nearby.length > 0 || scanning) && (
           <div role="list" aria-label={t("bt.nearby")} aria-busy={scanning}>
-            <div className="px-2 pb-0.5 pt-1.5 text-[10.5px] font-semibold uppercase tracking-wide lb-muted">{t("bt.nearby")}</div>
+            <div className="px-2 pb-0.5 pt-1.5 text-[11px] font-semibold uppercase tracking-wide lb-faint">{t("bt.nearby")}</div>
             {scanning && <div className="px-2 py-[5px] text-[11px] lb-muted">{t("bt.searching")}</div>}
             {nearby.map((d) => {
               const Icon = BT_ICONS[d.kind] ?? Bluetooth;
@@ -443,7 +442,7 @@ export function BluetoothView({ radioOn, onBack, openPage, radio }: { radioOn: b
                   <span className="min-w-0 flex-1 truncate text-[12px] font-medium">{d.name}</span>
                   <button
                     className="lb-focus shrink-0 border-none px-2.5 py-1 text-[11px] font-semibold"
-                    style={{ borderRadius: INNER - 4, background: "var(--lb-accent)", color: "#fff" }}
+                    style={{ borderRadius: 7, background: "var(--lb-accent)", color: "#fff" }}
                     disabled={pairing !== null}
                     onClick={() => pair(d)}
                   >
@@ -575,7 +574,7 @@ function SystemMenuBody({ onClose }: { onClose: () => void }) {
                   <button
                     data-testid="sysmenu-confirm-ok"
                     className="lb-focus border-none px-3 py-1.5 text-[12px] font-semibold"
-                    style={{ borderRadius: INNER - 2, background: "var(--lb-red)", color: "#fff" }}
+                    style={{ borderRadius: 8, background: "var(--lb-red)", color: "#fff" }}
                     onClick={() => power(confirm)}
                   >
                     {t(`sysmenu.${confirm}`)}
@@ -613,9 +612,9 @@ function SystemMenuBody({ onClose }: { onClose: () => void }) {
   });
 
   return (
-    <div role="dialog" aria-label={t("sysmenu.title")} data-testid="system-menu" className="relative">
+    <div role="dialog" aria-label={t("sysmenu.title")} data-testid="system-menu" className="relative flex flex-col gap-2">
       {/* Search, as on Start: typing switches the grid to matching apps; Enter opens the first. */}
-      <label className="flex h-10 items-center gap-2.5 rounded-full px-4" style={{ background: "rgb(0 0 0 / 0.22)", boxShadow: "inset 0 1px 2px rgb(0 0 0 / 0.35), inset 0 0 0 1px rgb(255 255 255 / 0.1)" }}>
+      <label className="flex h-9 items-center gap-2 px-3" style={{ borderRadius: 12, background: "color-mix(in oklch, var(--lb-text) 5%, transparent)" }}>
         <Search size={16} strokeWidth={2.2} className="shrink-0" style={{ color: "var(--lb-accent)" }} />
         <input
           ref={searchRef}
@@ -638,9 +637,7 @@ function SystemMenuBody({ onClose }: { onClose: () => void }) {
         />
       </label>
 
-      <div className="flex items-baseline px-2 pb-1 pt-4">
-        <span className="flex-1 text-[13px] font-semibold">{hits ? t("sysmenu.results") : t("sysmenu.pinned")}</span>
-      </div>
+      <div className="lb-label">{hits ? t("sysmenu.results") : t("sysmenu.pinned")}</div>
       <div className="grid min-h-[150px] grid-cols-6 content-start gap-1" role="list">
         {hits
           ? hits.slice(0, PINNED_MAX).map((hit, i) => <AppCell key={hit.path} testId="sysmenu-hit" name={hit.name} iconKey={hit.path} active={i === 0} {...cellProps(hit.path, hit.name)} />)
@@ -662,45 +659,49 @@ function SystemMenuBody({ onClose }: { onClose: () => void }) {
         />
       )}
 
-      {/* Options, each with the liquid glass switch (two columns, so the menu still fits above the dock). */}
-      <div className="mt-2 grid grid-cols-2 gap-1.5" role="group" aria-label={t("sysmenu.appearance")}>
-        {ethernet ? (
-          <OptionRow testId="sysmenu-ethernet" icon={EthernetPort} label={t("sysmenu.ethernet")} title={`${t("sysmenu.ethernet")} · ${t("sysmenu.connected")}`} onClick={() => settingsPage("ms-settings:network-ethernet")} onMore={wifi === null ? undefined : () => setView("wifi")} moreLabel={t("net.networks")} />
-        ) : (
-          <OptionRow testId="sysmenu-wifi" icon={wifi === false ? WifiOff : Wifi} label={t("sysmenu.wifi")} title={`${t("sysmenu.wifi")} · ${wifiStatus}`} checked={wifi} busy={busy === "wifi"} onClick={() => void toggle("wifi")} onMore={() => setView("wifi")} moreLabel={t("net.networks")} />
-        )}
-        <OptionRow
-          testId="sysmenu-bluetooth"
-          icon={Bluetooth}
-          label={t("sysmenu.bluetooth")}
-          title={`${t("sysmenu.bluetooth")} · ${bluetooth === null ? t("sysmenu.unavailable") : bluetooth ? t("sysmenu.on") : t("sysmenu.off")}`}
-          checked={bluetooth}
-          busy={busy === "bluetooth"}
-          onClick={() => void toggle("bluetooth")}
-          onMore={() => setView("bluetooth")}
-          moreLabel={t("bt.devices")}
-        />
-        <OptionRow testId="sysmenu-clear" icon={PanelsTopLeft} label={t("sysmenu.clear")} title={t("sysmenu.clearHint")} checked={settings?.clearMode ?? false} onClick={() => void patchSettings((x) => ({ ...x, clearMode: !x.clearMode }))} />
-        <OptionRow testId="sysmenu-ambiance" icon={Music2} label={t("sysmenu.ambiance")} title={t("sysmenu.ambianceHint")} checked={settings?.musicAmbiance ?? false} onClick={() => void patchSettings((x) => ({ ...x, musicAmbiance: !x.musicAmbiance }))} />
-        <OptionRow testId="sysmenu-dnd" icon={Moon} label={t("sysmenu.dnd")} title={t("sysmenu.dndHint")} checked={settings?.doNotDisturb ?? false} onClick={() => void patchSettings((x) => ({ ...x, doNotDisturb: !x.doNotDisturb }))} />
-        <OptionRow testId="sysmenu-bulge" icon={Droplets} label={t("sysmenu.bulge")} title={t("sysmenu.bulgeHint")} checked={settings?.glassBulge ?? true} onClick={() => void patchSettings((x) => ({ ...x, glassBulge: !(x.glassBulge ?? true) }))} />
-        <OptionRow testId="sysmenu-capture" icon={ScreenShare} label={t("sysmenu.captureVisible")} title={t("sysmenu.captureVisibleHint")} checked={settings?.captureVisible ?? false} onClick={() => void patchSettings((x) => ({ ...x, captureVisible: !x.captureVisible }))} />
-        <OptionRow testId="sysmenu-windows-settings" icon={Settings} label={t("sysmenu.windowsSettings")} title={t("sysmenu.windowsSettings")} onClick={() => settingsPage("ms-settings:")} />
+      {/* Prisma's own options beside the Windows ones; Do not disturb lives in the volume panel. */}
+      <div className="grid grid-cols-2 gap-2">
+        <div className="lb-sec gap-0.5" role="group" aria-label="Prisma">
+          <div className="lb-sec-h pb-1"><span className="flex w-[22px] justify-center"><BrandGlyph /></span>Prisma</div>
+          <OptionRow testId="sysmenu-clear" icon={PanelsTopLeft} label={t("sysmenu.clear")} title={t("sysmenu.clearHint")} checked={settings?.clearMode ?? false} onClick={() => void patchSettings((x) => ({ ...x, clearMode: !x.clearMode }))} />
+          <OptionRow testId="sysmenu-ambiance" icon={Music2} label={t("sysmenu.ambiance")} title={t("sysmenu.ambianceHint")} checked={settings?.musicAmbiance ?? false} onClick={() => void patchSettings((x) => ({ ...x, musicAmbiance: !x.musicAmbiance }))} />
+          <OptionRow testId="sysmenu-bulge" icon={Droplets} label={t("sysmenu.bulge")} title={t("sysmenu.bulgeHint")} checked={settings?.glassBulge ?? true} onClick={() => void patchSettings((x) => ({ ...x, glassBulge: !(x.glassBulge ?? true) }))} />
+          <OptionRow testId="sysmenu-capture" icon={ScreenShare} label={t("sysmenu.captureVisible")} title={t("sysmenu.captureVisibleHint")} checked={settings?.captureVisible ?? false} onClick={() => void patchSettings((x) => ({ ...x, captureVisible: !x.captureVisible }))} />
+        </div>
+        <div className="lb-sec gap-0.5" role="group" aria-label="Windows">
+          <div className="lb-sec-h pb-1"><LayoutGrid size={14} strokeWidth={STROKE} className="shrink-0 lb-muted" />Windows</div>
+          {ethernet ? (
+            <OptionRow testId="sysmenu-ethernet" icon={EthernetPort} label={t("sysmenu.ethernet")} meta={t("sysmenu.connected")} title={`${t("sysmenu.ethernet")} · ${t("sysmenu.connected")}`} onClick={() => settingsPage("ms-settings:network-ethernet")} onMore={wifi === null ? undefined : () => setView("wifi")} moreLabel={t("net.networks")} />
+          ) : (
+            <OptionRow testId="sysmenu-wifi" icon={wifi === false ? WifiOff : Wifi} label={t("sysmenu.wifi")} title={`${t("sysmenu.wifi")} · ${wifiStatus}`} checked={wifi} busy={busy === "wifi"} onClick={() => void toggle("wifi")} onMore={() => setView("wifi")} moreLabel={t("net.networks")} />
+          )}
+          <OptionRow
+            testId="sysmenu-bluetooth"
+            icon={Bluetooth}
+            label={t("sysmenu.bluetooth")}
+            title={`${t("sysmenu.bluetooth")} · ${bluetooth === null ? t("sysmenu.unavailable") : bluetooth ? t("sysmenu.on") : t("sysmenu.off")}`}
+            checked={bluetooth}
+            busy={busy === "bluetooth"}
+            onClick={() => void toggle("bluetooth")}
+            onMore={() => setView("bluetooth")}
+            moreLabel={t("bt.devices")}
+          />
+          <OptionRow testId="sysmenu-windows-settings" icon={Settings} label={t("sysmenu.windowsSettings")} title={t("sysmenu.windowsSettings")} onClick={() => settingsPage("ms-settings:")} />
+        </div>
       </div>
 
-      {/* Footer band, as on Start: the user on the left, settings and power on the right. */}
-      <div className="-mx-[14px] -mb-[14px] mt-3 flex items-center gap-1 px-4 py-2.5" style={{ background: "rgb(0 0 0 / 0.2)", borderTop: "1px solid rgb(255 255 255 / 0.08)", borderRadius: `0 0 ${RADIUS}px ${RADIUS}px` }}>
+      <div className="lb-p-foot">
         <button
           data-testid="sysmenu-account"
-          className="lb-row lb-focus flex min-w-0 items-center gap-2.5 border-none bg-transparent py-1 ps-1 pe-3"
+          className="lb-row lb-focus flex min-w-0 items-center gap-2 border-none bg-transparent py-0.5 ps-0.5 pe-2.5"
           style={{ borderRadius: 999, color: "var(--lb-text)" }}
           title={t("sysmenu.account")}
           onClick={() => settingsPage("ms-settings:yourinfo")}
         >
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full" style={{ background: "rgb(255 255 255 / 0.85)", color: "#3a3a40" }}>
-            <User size={17} strokeWidth={2.2} />
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full" style={{ background: "var(--lb-card-hover)" }}>
+            <User size={15} strokeWidth={2} />
           </span>
-          <span className="truncate text-[12.5px] font-medium">{userName}</span>
+          <span className="truncate font-semibold">{userName}</span>
         </button>
         <span className="flex-1" />
         <FooterButton testId="sysmenu-prisma-settings" icon={SlidersHorizontal} label={t("sysmenu.prismaSettings")} onClick={() => { onClose(); openSettings("general"); }} />
@@ -710,7 +711,7 @@ function SystemMenuBody({ onClose }: { onClose: () => void }) {
 
       {/* Power flyout above the power button, as on Start. */}
       {powerMenu && (
-        <div data-testid="sysmenu-power-menu" role="menu" aria-label={t("sysmenu.power")} className="absolute bottom-[46px] end-0 z-10 w-[220px] p-1.5" style={{ ...SURFACE, padding: 6, borderRadius: 14 }}>
+        <div data-testid="sysmenu-power-menu" role="menu" aria-label={t("sysmenu.power")} className="absolute bottom-[40px] end-0 z-10 w-[220px] p-1.5" style={{ ...SURFACE, padding: 6, borderRadius: 14 }}>
           {confirm ? (
             <div data-testid="sysmenu-confirm" className="px-1.5 pb-1 pt-1.5" role="alertdialog" aria-label={t(`sysmenu.${confirm}`)}>
               <div className="pb-2.5 text-[12px] leading-snug">{confirm === "restart" ? t("sysmenu.confirmRestart") : t("sysmenu.confirmShutdown")}</div>
@@ -739,7 +740,7 @@ function SystemMenuBody({ onClose }: { onClose: () => void }) {
                 onClick={() => (kind === "restart" || kind === "shutdown" ? setConfirm(kind) : power(kind))}
               >
                 <Icon size={16} strokeWidth={STROKE} />
-                <span className="text-[12.5px]">{kind === "sleep" ? t("sysmenu.sleepFull") : t(`sysmenu.${kind}`)}</span>
+                <span>{kind === "sleep" ? t("sysmenu.sleepFull") : t(`sysmenu.${kind}`)}</span>
               </button>
             ))
           )}
@@ -786,7 +787,7 @@ function MenuGlass() {
       data-state={state}
       className="lb-menu-glass lb-glass-rim pointer-events-none overflow-hidden"
       // Inline: `.lb-glass-rim` sets `position: relative`, which would collapse the layer to 0 px.
-      style={{ position: "absolute", inset: 0, borderRadius: RADIUS }}
+      style={{ position: "absolute", inset: 0, borderRadius: "var(--lb-menu-radius)" }}
     >
       <PanelBackdrop onState={setState} />
       <div className="lb-menu-glass-veil absolute inset-0" />

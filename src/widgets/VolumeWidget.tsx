@@ -8,10 +8,10 @@
 // External changes (media keys, Liner, the Windows flyout) arrive as `audio:state` pushes from the
 // endpoint-volume callback, so the card never polls.
 
-import { BatteryCharging, BatteryFull, BatteryLow, BatteryMedium, Bluetooth, Check, ChevronLeft, ChevronRight, EthernetPort, Moon, Speaker, Volume, Volume1, Volume2, VolumeX, Wifi, WifiOff, type LucideIcon } from "lucide-react";
+import { BatteryCharging, BatteryFull, BatteryLow, BatteryMedium, Bluetooth, Check, ChevronLeft, ChevronRight, EthernetPort, Moon, Settings, Speaker, Volume, Volume1, Volume2, VolumeX, Wifi, WifiOff, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AppIcon } from "../components/AppIcon";
-import { Popover, StableValue, WidgetCard } from "../components/ui";
+import { PanelHeader, Popover, StableValue, WidgetCard } from "../components/ui";
 import { useI18n } from "../i18n";
 import { errorMessage, ipc, on } from "../lib/ipc";
 import { patchSettings, usePreview, useSettings } from "../lib/hooks";
@@ -169,7 +169,7 @@ function useAppSessions(open: boolean): [AppAudio[], (next: AppAudio[]) => void,
   return [apps, setApps, error];
 }
 
-function AppVolumeRow({ app, onChanged, onError }: { app: AppAudio; onChanged: (list: AppAudio[]) => void; onError: (e: string) => void }) {
+export function AppVolumeRow({ app, onChanged, onError }: { app: AppAudio; onChanged: (list: AppAudio[]) => void; onError: (e: string) => void }) {
   const { t } = useI18n();
   // Optimistic level; requests are serialized so a fast wheel never reorders them.
   const [pending, setPending] = useState<number | null>(null);
@@ -209,8 +209,8 @@ function AppVolumeRow({ app, onChanged, onError }: { app: AppAudio; onChanged: (
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-2">
-          <span className="truncate" style={{ fontSize: "var(--lb-small)" }} title={name}>{name}</span>
-          <span className="shrink-0 tabular-nums lb-muted" style={{ fontSize: "var(--lb-small)" }}>{shownLevel}%</span>
+          <span className="truncate text-[12px]" title={name}>{name}</span>
+          <span className="shrink-0 text-[12px] tabular-nums lb-muted">{shownLevel}%</span>
         </div>
         <div className="flex items-center gap-1.5">
           <button
@@ -262,7 +262,7 @@ function QuickTile(props: { icon: LucideIcon; label: string; on: boolean | null;
           </button>
         )}
       </div>
-      <span className="max-w-full truncate" style={{ fontSize: "calc(var(--lb-small) - 1px)" }}>{label}</span>
+      <span className="max-w-full truncate text-[11px] lb-muted">{label}</span>
     </div>
   );
 }
@@ -435,24 +435,29 @@ export function VolumeWidget({ span, preview: previewProp }: WidgetProps) {
             )}
           </div>
         ) : (
-        <div data-testid="volume-popover" className="lb-thin-scroll -me-1.5 flex max-h-[480px] flex-col gap-3 overflow-y-auto pe-1.5">
+        <div data-testid="volume-popover" className="flex min-h-0 flex-col gap-2">
+          <PanelHeader title={t("volume.panelTitle")} meta={netTitle} />
           <div className="flex gap-2" data-testid="quick-tiles">
             <QuickTile icon={radioOn("wifi") === false ? WifiOff : Wifi} label={t("toggle.wifi")} {...radio("wifi")} onMore={() => setPanel("wifi")} />
             <QuickTile icon={Bluetooth} label={t("toggle.bluetooth")} {...radio("bluetooth")} onMore={() => setPanel("bluetooth")} />
-            <QuickTile icon={Moon} label={t("toggle.focus")} on={settings?.doNotDisturb ?? false} onToggle={() => void patchSettings((x) => ({ ...x, doNotDisturb: !x.doNotDisturb }))} />
+            <QuickTile icon={Moon} label={t("sysmenu.dnd")} on={settings?.doNotDisturb ?? false} onToggle={() => void patchSettings((x) => ({ ...x, doNotDisturb: !x.doNotDisturb }))} />
           </div>
           {state.available ? (
           <>
-          <div className="flex items-center gap-2">
-            <button
-              data-testid="volume-mute"
-              className="lb-icon-btn h-8 w-8 shrink-0"
-              onClick={toggleMute}
-              aria-label={state.muted ? t("volume.unmute") : t("volume.mute")}
-              title={state.muted ? t("volume.unmute") : t("volume.mute")}
-            >
-              <VolumeGlyph level={level} size={17} />
-            </button>
+          <div className="lb-sec">
+            <div className="lb-sec-h">
+              <button
+                data-testid="volume-mute"
+                className="lb-icon-btn -my-1 -ms-1.5 h-7 w-7 shrink-0"
+                onClick={toggleMute}
+                aria-label={state.muted ? t("volume.unmute") : t("volume.mute")}
+                title={state.muted ? t("volume.unmute") : t("volume.mute")}
+              >
+                <VolumeGlyph level={level} size={16} />
+              </button>
+              <span className="min-w-0 flex-1 truncate">{t("volume.title")}</span>
+              <span className="shrink-0 tabular-nums">{state.muted && pending === null ? "0%" : `${shown}%`}</span>
+            </div>
             <VolumeSlider
               testId="volume-slider"
               // A drag while muted moves the knob at once (the backend un-mutes on a level above 0, #31).
@@ -461,51 +466,49 @@ export function VolumeWidget({ span, preview: previewProp }: WidgetProps) {
               onStep={stepMaster}
               label={t("volume.title")}
             />
-            <span className="w-10 shrink-0 text-end font-semibold tabular-nums">{state.muted && pending === null ? "0%" : `${shown}%`}</span>
           </div>
-          <div className="flex flex-col gap-1">
-            <div className="lb-faint uppercase tracking-wide" style={{ fontSize: "calc(var(--lb-small) - 1px)" }}>
-              {t("volume.output")}
-            </div>
-            <div data-testid="volume-devices" className="flex flex-col gap-0.5">
-              {state.devices.map((d) => (
-                <button
-                  key={d.id}
-                  data-testid="volume-device"
-                  className="lb-row flex w-full items-center gap-2 rounded-lg border-none bg-transparent px-2 py-1.5 text-start"
-                  data-active={d.isDefault}
-                  style={{ color: "var(--lb-text)" }}
-                  onClick={() => pickDevice(d.id)}
-                >
-                  <Speaker size={14} className="shrink-0 lb-muted" />
-                  <span className="min-w-0 flex-1 truncate">{d.name || t("volume.unknownDevice")}</span>
-                  {d.isDefault && <Check size={14} className="shrink-0" style={{ color: "var(--lb-accent)" }} />}
-                </button>
-              ))}
-            </div>
+          <div className="lb-p-scroll lb-thin-scroll">
+          <div className="lb-label">{t("volume.output")}</div>
+          <div data-testid="volume-devices" className="flex flex-col gap-0.5">
+            {state.devices.map((d) => (
+              <button
+                key={d.id}
+                data-testid="volume-device"
+                className="lb-row flex w-full items-center gap-2.5 rounded-[9px] border-none bg-transparent px-2 py-1.5 text-start"
+                data-active={d.isDefault}
+                style={{ color: "var(--lb-text)" }}
+                onClick={() => pickDevice(d.id)}
+              >
+                <Speaker size={15} className="shrink-0 lb-muted" />
+                <span className="min-w-0 flex-1 truncate">{d.name || t("volume.unknownDevice")}</span>
+                {d.isDefault && <Check size={15} className="shrink-0" style={{ color: "var(--lb-accent)" }} />}
+              </button>
+            ))}
           </div>
-          <div data-testid="volume-apps" className="flex flex-col gap-0.5">
-            <div className="lb-faint uppercase tracking-wide" style={{ fontSize: "calc(var(--lb-small) - 1px)" }}>
-              {t("volume.apps")}
-            </div>
-            {apps.length === 0 && (
-              <div className="px-1 py-1 lb-muted" style={{ fontSize: "var(--lb-small)" }}>
-                {t("volume.noApps")}
-              </div>
-            )}
+          <div className="lb-label">{t("volume.apps")}</div>
+          <div data-testid="volume-apps" className="lb-sec gap-0.5 px-2 py-1.5">
+            {apps.length === 0 && <div className="px-1 py-1 text-[12px] lb-muted">{t("volume.noApps")}</div>}
             {apps.map((app) => (
               <AppVolumeRow key={app.pid} app={app} onChanged={setApps} onError={onAppError} />
             ))}
           </div>
+          </div>
           </>
           ) : (
-            <div className="lb-muted" style={{ fontSize: "var(--lb-small)" }}>{t("volume.unavailable")}</div>
+            <div className="px-1.5 text-[12px] lb-muted">{t("volume.unavailable")}</div>
           )}
           {(error ?? appsError) && (
-            <div className="truncate" style={{ fontSize: "var(--lb-small)", color: "var(--lb-red)" }} title={error ?? appsError ?? ""}>
+            <div className="truncate px-1.5 text-[12px]" style={{ color: "var(--lb-red)" }} title={error ?? appsError ?? ""}>
               {error ?? appsError}
             </div>
           )}
+          <div className="lb-p-foot">
+            <span className="flex-1" />
+            <button type="button" className="lb-p-btn lb-focus" onClick={() => openPage("ms-settings:sound")}>
+              <Settings size={14} />
+              {t("sound.settings")}
+            </button>
+          </div>
         </div>
         )}
       </Popover>
