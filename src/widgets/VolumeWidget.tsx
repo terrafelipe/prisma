@@ -11,7 +11,7 @@
 import { BatteryCharging, BatteryFull, BatteryLow, BatteryMedium, Bluetooth, Check, ChevronLeft, ChevronRight, EthernetPort, Moon, Speaker, Volume, Volume1, Volume2, VolumeX, Wifi, WifiOff, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AppIcon } from "../components/AppIcon";
-import { Popover, WidgetCard } from "../components/ui";
+import { Popover, StableValue, WidgetCard } from "../components/ui";
 import { useI18n } from "../i18n";
 import { errorMessage, ipc, on } from "../lib/ipc";
 import { patchSettings, usePreview, useSettings } from "../lib/hooks";
@@ -390,11 +390,20 @@ export function VolumeWidget({ span, preview: previewProp }: WidgetProps) {
           alert={error ? "warn" : null}
           onWheel={onCardWheel}
           className="cursor-pointer gap-2"
-          fit="icon"
+          fit="value"
         >
           <div data-testid="volume-widget" className={`flex min-w-0 items-center gap-2 ${wide ? "w-full" : "justify-center"}`}>
             <NetIcon size={wide ? 17 : 16} className="shrink-0" style={{ color: netType === "disconnected" ? "var(--lb-faint)" : "var(--lb-text)" }} />
-            <VolumeGlyph level={state.available ? level : "muted"} size={wide ? 18 : 17} />
+            {wide ? (
+              <VolumeGlyph level={state.available ? level : "muted"} size={18} />
+            ) : (
+              <span className="flex shrink-0 items-center gap-1">
+                <VolumeGlyph level={state.available ? level : "muted"} size={17} />
+                <StableValue widest="100%" className="font-semibold tabular-nums" style={{ color: state.muted ? "var(--lb-faint)" : undefined, textAlign: "start" }}>
+                  {state.available ? `${shown}%` : "–"}
+                </StableValue>
+              </span>
+            )}
             {hasBattery && <BatIcon size={wide ? 18 : 17} className="shrink-0" style={{ color: (last?.batteryPercent ?? 100) <= 15 && !last?.charging ? "var(--lb-red)" : "var(--lb-text)" }} />}
             {wide ? (
               <div className="min-w-0 flex-1 leading-tight">
