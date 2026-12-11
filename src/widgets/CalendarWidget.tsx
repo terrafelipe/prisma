@@ -3,7 +3,7 @@
 // month grid of day cards on the left (event dots, per-calendar badges, overflow), the selected
 // day's agenda on the right with a calendar filter and a quick-add bar.
 
-import { CalendarDays, ChevronLeft, ChevronRight, Filter, Plus, Trash2, X } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Filter, Plus, Settings, Trash2 } from "lucide-react";
 import { useRef, useState, type KeyboardEvent } from "react";
 import { Popover, WidgetCard, openSettings } from "../components/ui";
 import { useI18n } from "../i18n";
@@ -110,8 +110,8 @@ function QuickAdd({ day, now }: { day: Date; now: Date }) {
   return (
     <div className="flex flex-col gap-1">
       <form
-        className="flex items-center gap-1.5 rounded-full p-1"
-        style={{ background: "var(--lb-card)" }}
+        className="flex items-center gap-1.5 p-1"
+        style={{ borderRadius: "calc(var(--lb-menu-radius) - 10px)", background: "color-mix(in oklch, var(--lb-text) 5%, transparent)" }}
         onSubmit={(e) => {
           e.preventDefault();
           submit();
@@ -123,7 +123,7 @@ function QuickAdd({ day, now }: { day: Date; now: Date }) {
           value={time}
           onChange={(e) => setTime(e.target.value)}
           aria-label={t("calendar.eventTime")}
-          className="lb-focus shrink-0 rounded-full border-none px-2 py-1 text-[11.5px] font-semibold tabular-nums outline-none"
+          className="lb-focus shrink-0 rounded-[7px] border-none px-2 py-1 text-[12px] font-semibold tabular-nums outline-none"
           style={{ background: "var(--lb-card-hover)", color: "var(--lb-text)", colorScheme: "dark" }}
         />
         <input
@@ -132,12 +132,13 @@ function QuickAdd({ day, now }: { day: Date; now: Date }) {
           onChange={(e) => setTitle(e.target.value)}
           placeholder={placeholder}
           aria-label={placeholder}
-          className="min-w-0 flex-1 border-none bg-transparent px-1 text-[12.5px] outline-none"
+          autoFocus
+          className="min-w-0 flex-1 border-none bg-transparent px-1 text-[13px] outline-none"
           style={{ color: "var(--lb-text)" }}
         />
         <button
           type="submit"
-          className="lb-focus flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-none"
+          className="lb-focus flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] border-none"
           style={{ background: "var(--lb-accent)", color: "#fff", opacity: title.trim() && !busy ? 1 : 0.5 }}
           disabled={!title.trim() || busy}
           aria-label={t("calendar.addEvent")}
@@ -146,19 +147,20 @@ function QuickAdd({ day, now }: { day: Date; now: Date }) {
           <Plus size={15} strokeWidth={2.8} />
         </button>
       </form>
-      {error && <div className="px-2 text-[11px]" style={{ color: "var(--lb-red)" }}>{error}</div>}
+      {error && <div className="px-2 text-[12px]" style={{ color: "var(--lb-red)" }}>{error}</div>}
     </div>
   );
 }
 
-export function MonthCalendar(props: { events: CalendarEvent[]; configured: boolean; now: Date; onClose: () => void; compact?: boolean }) {
-  const { configured, now, onClose, compact = false } = props;
+export function MonthCalendar(props: { events: CalendarEvent[]; configured: boolean; now: Date; compact?: boolean }) {
+  const { configured, now, compact = false } = props;
   const { t, locale } = useI18n();
   const today = startOfDay(now);
   const [month, setMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
   const [selected, setSelected] = useState(today);
   const [hidden, setHidden] = useState<string[]>([]);
   const [filterOpen, setFilterOpen] = useState(false);
+  const [adding, setAdding] = useState(false);
   const gridRef = useRef<HTMLDivElement | null>(null);
 
   const calendars = Array.from(new Set(props.events.map((e) => e.calendar ?? t("calendar.default"))));
@@ -167,6 +169,8 @@ export function MonthCalendar(props: { events: CalendarEvent[]; configured: bool
   const dayEvents = eventsOn(events, selected);
   const beyondLoaded = configured && selected.getTime() >= addDays(today, LOADED_DAYS).getTime();
   const isCurrentMonth = month.getFullYear() === today.getFullYear() && month.getMonth() === today.getMonth();
+  const inShownMonth = (day: Date) => day.getMonth() === month.getMonth() && day.getFullYear() === month.getFullYear();
+  const monthHasEvents = days.some((d) => inShownMonth(d) && eventsOn(events, d).length > 0);
 
   const shiftMonth = (delta: number) => setMonth((m) => new Date(m.getFullYear(), m.getMonth() + delta, 1));
 
@@ -196,41 +200,55 @@ export function MonthCalendar(props: { events: CalendarEvent[]; configured: bool
   };
 
   return (
-    <div className={`flex gap-3${compact ? " flex-col" : ""}`} data-testid="calendar-month">
+    <div className="flex flex-col gap-2" data-testid="calendar-month">
+    <div className={`flex gap-2${compact ? " flex-col" : ""}`}>
       {/* ------------------------------------------------ month grid */}
-      <div className={`flex ${compact ? "w-full" : "w-[292px]"} shrink-0 flex-col gap-2`}>
-        <div className="flex items-center gap-2 px-0.5">
-          <div className="min-w-0 flex-1 truncate text-[14px] font-bold first-letter:uppercase" aria-live="polite">
+      <div className={`lb-sec ${compact ? "w-full" : "w-[300px]"} shrink-0 gap-1 px-2`}>
+        <div className="flex items-center gap-0.5 ps-1.5">
+          <div className="min-w-0 flex-1 truncate text-[15px] font-semibold first-letter:uppercase" aria-live="polite">
             {formatMonthYear(month)}
           </div>
-          <span className="flex shrink-0 items-center gap-1 text-[10.5px] lb-muted">
-            <span className="h-[6px] w-[6px] rounded-full" style={{ background: EVENT_BLUE }} />
-            {t("calendar.legendEvents")}
-          </span>
-          <span className="flex shrink-0 items-center gap-1 text-[10.5px] lb-muted">
-            <span className="h-[6px] w-[6px] rounded-full" style={{ background: ALL_DAY_PURPLE }} />
-            {t("calendar.allDay")}
-          </span>
+          {(!isCurrentMonth || !sameDay(selected, today)) && (
+            <button className="lb-p-btn lb-focus shrink-0 px-2!" data-accent onClick={() => select(today)}>
+              {t("common.today")}
+            </button>
+          )}
+          <button className="lb-p-btn lb-focus w-[28px] shrink-0 justify-center p-0!" onClick={() => shiftMonth(-1)} aria-label={t("calendar.prevMonth")} title={t("calendar.prevMonth")}>
+            <ChevronLeft className="rtl-flip" size={16} strokeWidth={2.2} />
+          </button>
+          <button className="lb-p-btn lb-focus w-[28px] shrink-0 justify-center p-0!" onClick={() => shiftMonth(1)} aria-label={t("calendar.nextMonth")} title={t("calendar.nextMonth")}>
+            <ChevronRight className="rtl-flip" size={16} strokeWidth={2.2} />
+          </button>
         </div>
+        {monthHasEvents && (
+          <div className="flex gap-2.5 ps-1.5 text-[11px] lb-muted">
+            <span className="flex items-center gap-1">
+              <span className="h-[7px] w-[7px] rounded-full" style={{ background: EVENT_BLUE }} />
+              {t("calendar.legendEvents")}
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="h-[7px] w-[7px] rounded-full" style={{ background: ALL_DAY_PURPLE }} />
+              {t("calendar.allDay")}
+            </span>
+          </div>
+        )}
 
-        <div ref={gridRef} role="grid" aria-label={formatMonthYear(month)} onKeyDown={onKeyDown} className="flex flex-col gap-1">
-          <div role="row" className="grid grid-cols-7 gap-1">
+        <div ref={gridRef} role="grid" aria-label={formatMonthYear(month)} onKeyDown={onKeyDown} className="flex flex-col gap-0.5">
+          <div role="row" className="grid grid-cols-7">
             {weekdayShort(locale).map((label, i) => (
-              <div key={i} role="columnheader" className="rounded-full py-[2px] text-center text-[9.5px] font-semibold tracking-wide lb-muted" style={{ background: "var(--lb-card)" }}>
+              <div key={i} role="columnheader" className="pb-1.5 pt-1 text-center text-[11px] font-semibold uppercase lb-faint">
                 {label}
               </div>
             ))}
           </div>
           {Array.from({ length: days.length / 7 }, (_, w) => (
-            <div key={w} role="row" className="grid grid-cols-7 gap-1">
+            <div key={w} role="row" className="grid grid-cols-7">
               {days.slice(w * 7, w * 7 + 7).map((day) => {
-                const inMonth = day.getMonth() === month.getMonth();
+                const inMonth = inShownMonth(day);
                 const isToday = sameDay(day, today);
                 const isSelected = sameDay(day, selected);
                 const list = eventsOn(events, day);
                 const count = list.length;
-                const sources = Array.from(new Set(list.map((e) => e.calendar))).slice(0, 2);
-                const overflow = count - sources.length;
                 const countLabel = count === 1 ? t("calendar.oneEvent") : count > 1 ? t("calendar.eventCount", { count }) : "";
                 return (
                   <button
@@ -241,33 +259,22 @@ export function MonthCalendar(props: { events: CalendarEvent[]; configured: bool
                     aria-label={countLabel ? `${formatFullDate(day)}, ${countLabel}` : formatFullDate(day)}
                     tabIndex={isSelected ? 0 : -1}
                     onClick={() => select(day)}
-                    className={`lb-focus relative flex ${compact ? "h-[30px]" : "h-[38px]"} flex-col items-center justify-start gap-[3px] rounded-lg border-none p-0 pt-[3px] tabular-nums`}
-                    style={{
-                      background: inMonth ? "var(--lb-card)" : "transparent",
-                      boxShadow: isSelected ? `inset 0 0 0 1.5px ${EVENT_BLUE}` : undefined,
-                      color: inMonth ? "var(--lb-text)" : "var(--lb-faint)",
-                    }}
+                    className="lb-cal-day lb-focus relative flex h-[34px] items-center justify-center border-none bg-transparent p-0 tabular-nums"
+                    style={{ color: inMonth ? "var(--lb-text)" : "var(--lb-faint)" }}
                   >
                     <span
-                      className="flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-[3px] text-[11px]"
+                      className="flex h-[30px] w-[30px] items-center justify-center rounded-full text-[13px]"
                       style={{
-                        background: isSelected ? "#2563EB" : "transparent",
-                        color: isSelected ? "#fff" : isToday ? EVENT_BLUE : undefined,
-                        fontWeight: isSelected || isToday ? 700 : 500,
+                        background: isToday ? "var(--lb-accent)" : undefined,
+                        boxShadow: isSelected && !isToday ? "inset 0 0 0 1.5px var(--lb-accent)" : undefined,
+                        color: isToday ? "#fff" : undefined,
+                        fontWeight: isToday ? 700 : 500,
                       }}
                     >
                       {day.getDate()}
                     </span>
                     {count > 0 && (
-                      <>
-                        <span aria-hidden className="absolute end-[4px] top-[4px] h-[5px] w-[5px] rounded-full" style={{ background: list.some((e) => e.allDay) ? ALL_DAY_PURPLE : EVENT_BLUE }} />
-                        <span aria-hidden className="flex items-center gap-[2px]">
-                          {sources.map((c) => (
-                            <span key={c ?? "-"} className="h-[6px] w-[6px] rounded-[2px]" style={{ background: calendarColor(c) }} />
-                          ))}
-                          {overflow > 0 && <span className="text-[8px] font-semibold leading-none lb-muted">+{overflow}</span>}
-                        </span>
-                      </>
+                      <span aria-hidden className="absolute bottom-[1px] h-1 w-1 rounded-full" style={{ background: list.some((e) => e.allDay) ? ALL_DAY_PURPLE : calendarColor(list[0].calendar) }} />
                     )}
                   </button>
                 );
@@ -278,24 +285,26 @@ export function MonthCalendar(props: { events: CalendarEvent[]; configured: bool
       </div>
 
       {/* ------------------------------------------------ agenda */}
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <div className="relative flex items-center gap-1">
-          {calendars.length > 0 && (
+      <div className="lb-sec min-w-0 flex-1 gap-1.5">
+        <div className="lb-sec-h relative">
+          <span className="min-w-0 flex-1 truncate">{sameDay(selected, today) ? t("common.today") : formatFullDate(selected)}</span>
+          <span className="shrink-0 text-[12px] font-normal lb-muted">{dayEvents.length === 1 ? t("calendar.oneEvent") : t("calendar.eventCount", { count: dayEvents.length })}</span>
+          {calendars.length > 1 && (
             <button
-              className="lb-focus flex items-center gap-1 rounded-full border-none px-2.5 py-1 text-[11.5px] font-semibold"
-              style={{ background: "var(--lb-card)", color: "var(--lb-text)" }}
+              className="lb-p-btn lb-focus -my-1 -me-1.5 h-[24px] w-[24px] shrink-0 justify-center p-0!"
               aria-expanded={filterOpen}
+              aria-label={t("calendar.calendars")}
+              title={hidden.length > 0 ? `${t("calendar.calendars")} · ${calendars.length - hidden.length}` : t("calendar.calendars")}
+              style={hidden.length > 0 ? { color: "var(--lb-accent)" } : undefined}
               onClick={() => setFilterOpen((o) => !o)}
             >
-              <Filter size={11} strokeWidth={2.6} />
-              {t("calendar.calendars")}
-              {hidden.length > 0 && <span className="lb-muted">· {calendars.length - hidden.length}</span>}
+              <Filter size={13} strokeWidth={2.2} />
             </button>
           )}
           {filterOpen && (
-            <div className="lb-menu absolute start-0 top-8 z-10 flex w-[190px] flex-col gap-0.5 p-1.5" role="menu">
+            <div className="lb-menu absolute end-0 top-7 z-10 flex w-[190px] flex-col gap-0.5 p-1.5 font-normal" role="menu">
               {calendars.map((c) => (
-                <label key={c} className="lb-row flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-[12px]">
+                <label key={c} className="lb-row flex cursor-pointer items-center gap-2 rounded-[9px] px-2 py-1 text-[12px]">
                   <input
                     type="checkbox"
                     checked={!hidden.includes(c)}
@@ -307,63 +316,49 @@ export function MonthCalendar(props: { events: CalendarEvent[]; configured: bool
               ))}
             </div>
           )}
-          <span className="flex-1" />
-          {(!isCurrentMonth || !sameDay(selected, today)) && (
-            <button className="lb-focus shrink-0 rounded-full border-none px-2.5 py-1 text-[11.5px] font-semibold" style={{ background: EVENT_BLUE, color: "#fff" }} onClick={() => select(today)}>
-              {t("common.today")}
-            </button>
-          )}
-          <button className="lb-icon-btn h-7 w-7 shrink-0" onClick={() => shiftMonth(-1)} aria-label={t("calendar.prevMonth")} title={t("calendar.prevMonth")}>
-            <ChevronLeft className="rtl-flip" size={15} strokeWidth={2.4} />
-          </button>
-          <button className="lb-icon-btn h-7 w-7 shrink-0" onClick={() => shiftMonth(1)} aria-label={t("calendar.nextMonth")} title={t("calendar.nextMonth")}>
-            <ChevronRight className="rtl-flip" size={15} strokeWidth={2.4} />
-          </button>
-          <button className="lb-icon-btn h-7 w-7 shrink-0" onClick={onClose} aria-label={t("common.close")}>
-            <X size={15} strokeWidth={2.4} />
-          </button>
         </div>
-
-        <div className="flex min-h-0 flex-1 flex-col gap-1.5 rounded-lg p-2" style={{ background: "var(--lb-card)" }}>
-          <div className="flex items-baseline gap-2 px-1">
-            <span className="min-w-0 flex-1 truncate text-[13px] font-bold">{sameDay(selected, today) ? t("common.today") : formatFullDate(selected)}</span>
-            <span className="shrink-0 text-[11px] lb-muted">{dayEvents.length === 1 ? t("calendar.oneEvent") : t("calendar.eventCount", { count: dayEvents.length })}</span>
-          </div>
-          <div className={`lb-thin-scroll flex ${compact ? "max-h-[96px]" : "h-[214px]"} flex-col gap-0.5 overflow-y-auto`}>
-            {!configured && dayEvents.length === 0 ? (
-              <button className="lb-focus m-1 self-start rounded-full border-none px-2.5 py-1 text-[12px] font-semibold" style={{ background: "var(--lb-card-hover)", color: "var(--lb-accent)" }} onClick={() => openSettings("calendar")}>
-                {t("calendar.addFeed")}
-              </button>
-            ) : dayEvents.length === 0 ? (
-              <div className="px-1 py-1 text-[12px] lb-muted">{beyondLoaded ? t("calendar.outOfRange") : t("calendar.dayEmpty")}</div>
-            ) : (
-              dayEvents.map((e) => {
-                const color = e.allDay ? ALL_DAY_PURPLE : calendarColor(e.calendar);
-                const sub = [e.calendar, e.location].filter(Boolean).join(" · ");
-                const local = e.uid.startsWith("local-");
-                return (
-                  <div key={e.uid} className="lb-row group flex items-center gap-2 rounded-md px-1.5 py-1.5">
-                    <span className="w-[52px] shrink-0 text-[11px] font-semibold tabular-nums lb-muted">{e.allDay ? t("calendar.allDay") : formatTime(new Date(e.start))}</span>
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md" style={{ background: color }}>
-                      <CalendarDays size={12} strokeWidth={2.6} color="#fff" />
-                    </span>
-                    <button className="min-w-0 flex-1 border-none bg-transparent p-0 text-start" onClick={() => openEvent(e)} title={e.location ?? e.title} style={{ color: "var(--lb-text)" }}>
-                      <span className="block truncate text-[12.5px] font-semibold">{e.title}</span>
-                      {sub && <span className="block truncate text-[11px] lb-muted">{sub}</span>}
+        <div className={`lb-thin-scroll -mx-1.5 flex ${compact ? "max-h-[96px]" : "h-[252px]"} flex-col gap-0.5 overflow-y-auto`}>
+          {dayEvents.length === 0 ? (
+            <div className="px-1.5 text-[12px] lb-muted">{beyondLoaded ? t("calendar.outOfRange") : t("calendar.dayEmpty")}</div>
+          ) : (
+            dayEvents.map((e) => {
+              const color = e.allDay ? ALL_DAY_PURPLE : calendarColor(e.calendar);
+              const sub = [e.calendar, e.location].filter(Boolean).join(" · ");
+              const local = e.uid.startsWith("local-");
+              return (
+                <div key={e.uid} className="lb-row group flex items-center gap-2 rounded-[9px] px-1.5 py-1.5">
+                  <span className="w-[52px] shrink-0 text-[12px] font-semibold tabular-nums lb-muted">{e.allDay ? t("calendar.allDay") : formatTime(new Date(e.start))}</span>
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px]" style={{ background: color }}>
+                    <CalendarDays size={12} strokeWidth={2.6} color="#fff" />
+                  </span>
+                  <button className="min-w-0 flex-1 border-none bg-transparent p-0 text-start" onClick={() => openEvent(e)} title={e.location ?? e.title} style={{ color: "var(--lb-text)" }}>
+                    <span className="block truncate text-[13px] font-semibold">{e.title}</span>
+                    {sub && <span className="block truncate text-[12px] lb-muted">{sub}</span>}
+                  </button>
+                  {local && (
+                    <button className="lb-icon-btn h-6 w-6 shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100" aria-label={t("common.delete")} title={t("common.delete")} onClick={() => void ipc.deleteLocalEvent(e.uid).catch(() => undefined)}>
+                      <Trash2 size={12} strokeWidth={2.4} />
                     </button>
-                    {local && (
-                      <button className="lb-icon-btn h-6 w-6 shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100" aria-label={t("common.delete")} title={t("common.delete")} onClick={() => void ipc.deleteLocalEvent(e.uid).catch(() => undefined)}>
-                        <Trash2 size={12} strokeWidth={2.4} />
-                      </button>
-                    )}
-                  </div>
-                );
-              })
-            )}
-          </div>
+                  )}
+                </div>
+              );
+            })
+          )}
         </div>
+      </div>
+    </div>
 
-        <QuickAdd day={selected} now={now} />
+      {adding && <QuickAdd day={selected} now={now} />}
+      <div className="lb-p-foot">
+        <button className="lb-p-btn lb-focus" data-accent aria-expanded={adding} onClick={() => setAdding((a) => !a)}>
+          <Plus size={14} strokeWidth={2.4} />
+          {t("calendar.addEvent")}
+        </button>
+        <span className="flex-1" />
+        <button className="lb-p-btn lb-focus min-w-0" title={t("calendar.addFeed")} onClick={() => openSettings("calendar")}>
+          <Settings size={14} className="shrink-0" />
+          <span className="truncate">{t("calendar.calendars")}</span>
+        </button>
       </div>
     </div>
   );
@@ -454,7 +449,7 @@ export function CalendarWidget({ span }: WidgetProps) {
         {body}
       </WidgetCard>
       <Popover anchor={ref} open={open} onClose={() => setOpen(false)} width={640} testId="calendar-popover">
-        <MonthCalendar events={view.data?.events ?? []} configured={Boolean(view.data)} now={now} onClose={() => setOpen(false)} />
+        <MonthCalendar events={view.data?.events ?? []} configured={Boolean(view.data)} now={now} />
       </Popover>
     </>
   );

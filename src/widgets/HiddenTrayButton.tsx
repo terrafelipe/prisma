@@ -11,7 +11,7 @@
 import { AppWindow, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ExternalLink, Power, Settings, type LucideIcon } from "lucide-react";
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { Popover, placeBeside } from "../components/ui";
+import { PanelHeader, Popover, placeBeside } from "../components/ui";
 import { UsbDriveRows, useUsbDrives } from "./UsbEjectWidget";
 import { getHub, useHub } from "../engine/DataHub";
 import { useI18n } from "../i18n";
@@ -27,17 +27,18 @@ const SAMPLE: TrayIcon[] = [
   { id: "s3", name: "AMD Software", exe: "", iconPng: null, isHiddenOverflow: true, isSelf: false },
 ];
 
-/** Card geometry: 5 columns of 24px icons, 8px gaps, 10px padding (about half the first 30 / 22 / 22 card). */
+/** Card geometry: 5 columns of 40px cells holding 24px icons, 6px gaps, 10px padding. */
 const COLUMNS = 5;
+const CELL = 40;
 const ICON = 24;
-const GAP = 8;
+const GAP = 6;
 const PAD = 10;
-const CARD_WIDTH = COLUMNS * ICON + (COLUMNS - 1) * GAP + 2 * PAD + 2;
+const CARD_WIDTH = COLUMNS * CELL + (COLUMNS - 1) * GAP + 2 * PAD + 2;
 /** While the card is open the list is refreshed this often. */
 const REFRESH_MS = 3000;
 
 const CARD_SURFACE: CSSProperties = {
-  borderRadius: 16,
+  borderRadius: "var(--lb-menu-radius)",
   // The theme's popover finish (clear glossy sheen on the liquid-glass themes).
   background: "var(--lb-menu)",
   backdropFilter: "blur(30px) saturate(160%)",
@@ -262,6 +263,8 @@ export function HiddenTrayButton({ preview: previewProp }: WidgetProps) {
         {error && <span className="absolute end-[5px] top-[6px] h-1.5 w-1.5 rounded-full" style={{ background: "var(--lb-amber)" }} aria-hidden />}
       </button>
       <Popover anchor={anchor} open={open} onClose={closeCardUnlessQuitting} width={CARD_WIDTH} surface={CARD_SURFACE} testId="tray-card">
+        <div className="flex flex-col gap-2">
+        {list.length > 0 && <PanelHeader title={t("tray.title")} meta={t("tray.count", { n: list.length })} />}
         <div data-testid="tray-panel" className="relative">
           {list.length > 0 ? (
             <div
@@ -275,8 +278,8 @@ export function HiddenTrayButton({ preview: previewProp }: WidgetProps) {
                   key={icon.id}
                   data-testid="tray-icon"
                   data-self={icon.isSelf ? "" : undefined}
-                  className="lb-tray-cell lb-focus flex items-center justify-center border-none bg-transparent p-0"
-                  style={{ width: ICON, height: ICON }}
+                  className="lb-tray-cell lb-row lb-focus flex items-center justify-center border-none bg-transparent p-0"
+                  style={{ width: CELL, height: CELL, borderRadius: 10 }}
                   aria-label={icon.name}
                   onPointerEnter={(e) => {
                     const r = e.currentTarget.getBoundingClientRect();
@@ -305,7 +308,7 @@ export function HiddenTrayButton({ preview: previewProp }: WidgetProps) {
               ))}
             </div>
           ) : (
-            <div className="py-1 text-center" style={{ fontSize: "var(--lb-small)", color: "rgba(255, 255, 255, 0.6)" }}>
+            <div className="py-1 text-center text-[12px] lb-muted">
               {loaded ? t("tray.none") : t("tray.loading")}
             </div>
           )}
@@ -318,12 +321,27 @@ export function HiddenTrayButton({ preview: previewProp }: WidgetProps) {
             )}
         </div>
         {usb.drives && usb.drives.length > 0 && (
-          <div data-testid="tray-usb" className="mt-3">
-            <div className="mb-1.5 text-[11px] font-semibold" style={{ color: "rgba(255, 255, 255, 0.6)" }}>{t("widget.usb.name")}</div>
-            {usb.error && <div className="mb-1.5 text-[11.5px]" style={{ color: "var(--lb-red)" }}>{usb.error}</div>}
+          <div data-testid="tray-usb" className="flex flex-col gap-1.5">
+            <div className="lb-label">{t("widget.usb.name")}</div>
+            {usb.error && <div className="px-1.5 text-[12px]" style={{ color: "var(--lb-red)" }}>{usb.error}</div>}
             <UsbDriveRows drives={usb.drives} busy={usb.busy} onEject={usb.eject} />
           </div>
         )}
+        <div className="lb-p-foot">
+          <span className="flex-1" />
+          <button
+            type="button"
+            className="lb-p-btn lb-focus"
+            onClick={() => {
+              closeCard();
+              void ipc.openTarget("ms-settings:taskbar").catch((e) => setError(errorMessage(e)));
+            }}
+          >
+            <Settings size={14} />
+            {t("tray.customize")}
+          </button>
+        </div>
+        </div>
       </Popover>
       {menu && <TrayMenu menu={menu} onAction={run} onClose={closeMenu} />}
     </div>

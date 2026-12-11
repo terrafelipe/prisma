@@ -475,28 +475,28 @@ export function ClockWidget({ span, instance, preview }: WidgetProps) {
         </button>
       </WidgetCard>
       <Popover anchor={ref} open={open} onClose={() => setOpen(false)} width={330} testId="clock-calendar">
-        <ClockCalendar onClose={() => setOpen(false)} />
+        <ClockCalendar />
       </Popover>
     </>
   );
 }
 
 /** Clock + calendar in one flyout, like Windows: the time with seconds and the date over the month and its events. */
-function ClockCalendar({ onClose }: { onClose: () => void }) {
+function ClockCalendar() {
   const view = useProvider<CalendarData>("calendar");
   const now = useNow(1000); // mounted only while open
   const date = new Date(now);
   return (
-    <div className="flex flex-col gap-3">
-      <div className="leading-tight">
-        <div className="font-semibold tabular-nums" style={{ fontSize: 22, letterSpacing: "-0.01em" }}>
+    <div className="flex flex-col gap-2">
+      <div className="px-1.5 pt-0.5 leading-tight">
+        <div className="text-[24px] font-semibold tabular-nums" style={{ letterSpacing: "-0.02em" }}>
           {formatTimeSeconds(date)}
         </div>
-        <div className="mt-0.5 truncate lb-muted first-letter:uppercase" style={{ fontSize: "var(--lb-small)" }}>
+        <div className="mt-0.5 truncate text-[12px] lb-muted first-letter:uppercase">
           {formatFullDate(date)}
         </div>
       </div>
-      <MonthCalendar events={view.data?.events ?? []} configured={Boolean(view.data)} now={date} onClose={onClose} compact />
+      <MonthCalendar events={view.data?.events ?? []} configured={Boolean(view.data)} now={date} compact />
     </div>
   );
 }

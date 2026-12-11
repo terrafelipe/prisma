@@ -56,9 +56,9 @@ export function UsbDriveRows(props: { drives: UsbDrive[]; busy: string | null; o
           <li key={`${d.id}-${d.letter}`} className="flex items-center gap-2.5 rounded-[8px] px-2 py-1.5" style={{ background: "var(--lb-card)" }}>
             <HardDriveDownload size={16} strokeWidth={2.2} className="shrink-0" style={{ color: "var(--lb-accent)" }} />
             <div className="min-w-0 flex-1 leading-tight">
-              <div className="truncate text-[12.5px] font-semibold">{`${d.label || t("usb.drive")} (${d.letter})`}</div>
+              <div className="truncate text-[13px] font-semibold">{`${d.label || t("usb.drive")} (${d.letter})`}</div>
               <ProgressBar value={used} color={used > 90 ? "var(--lb-red)" : "var(--lb-accent)"} height={4} className="my-1" />
-              <div className="text-[10.5px] tabular-nums lb-faint">{t("storage.freeOf", { free: formatGb(d.freeBytes / GB), total: formatGb(d.totalBytes / GB) })}</div>
+              <div className="text-[11px] tabular-nums lb-faint">{t("storage.freeOf", { free: formatGb(d.freeBytes / GB), total: formatGb(d.totalBytes / GB) })}</div>
             </div>
             <button className="lb-icon-btn lb-focus h-7 shrink-0 px-2.5 text-[12px] font-semibold" style={{ background: "var(--lb-track)" }} disabled={props.busy !== null} onClick={() => props.onEject(d)}>
               {props.busy === d.id ? "…" : t("usb.eject")}
@@ -105,7 +105,7 @@ export function UsbEjectWidget({ instance, preview }: WidgetProps) {
       </div>
       <Popover anchor={ref} open={open} onClose={() => setOpen(false)} width={300} testId="usb-flyout">
         <div className="mb-2 font-semibold">{t("widget.usb.name")}</div>
-        {error && <div className="mb-2 text-[11.5px]" style={{ color: "var(--lb-red)" }}>{error}</div>}
+        {error && <div className="mb-2 text-[12px]" style={{ color: "var(--lb-red)" }}>{error}</div>}
         {drives === null ? (
           <div className="py-5 text-center text-[12px] lb-muted">{t("common.loading")}</div>
         ) : count === 0 ? (
@@ -113,7 +113,7 @@ export function UsbEjectWidget({ instance, preview }: WidgetProps) {
         ) : (
           <UsbDriveRows drives={list} busy={busy} onEject={eject} />
         )}
-        <label className="mt-2.5 flex cursor-pointer items-center gap-2 text-[11.5px] lb-muted">
+        <label className="mt-2.5 flex cursor-pointer items-center gap-2 text-[12px] lb-muted">
           <input type="checkbox" checked={hideEmpty} onChange={(e) => setHideEmpty(e.target.checked)} />
           {t("usb.hideEmpty")}
         </label>
