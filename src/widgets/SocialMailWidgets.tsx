@@ -19,7 +19,7 @@ export function GmailWidget({ span }: WidgetProps) {
       <div className="flex min-w-0 items-center gap-2">
         <div className="relative shrink-0">
           {glyph}
-          {d.unread > 0 && span === "1x1" && (
+          {d.unread > 0 && (span === "1x1" || span === "icon") && (
             <span
               className="absolute -end-1.5 -top-1.5 min-w-[15px] rounded-full px-1 text-center font-bold text-white"
               style={{ background: "var(--lb-red)", fontSize: 9, lineHeight: "15px" }}
@@ -28,12 +28,13 @@ export function GmailWidget({ span }: WidgetProps) {
             </span>
           )}
         </div>
-        {span !== "1x1" ? (
+        {span === "icon" ? null : (span === "2x1" || span === "3x1") ? (
           <div className="min-w-0 leading-tight">
             <div className="truncate font-semibold">
               <span className="tabular-nums">{formatCount(d.unread)}</span> {t("gmail.unread")}
             </div>
             <div className="truncate lb-muted tabular-nums" style={{ fontSize: "var(--lb-small)" }}>
+              {span === "3x1" && `${d.account} · `}
               {t("social.today", { delta: formatSigned(d.today) })}
             </div>
           </div>
@@ -59,9 +60,11 @@ function SocialWidget(props: WidgetProps & { providerId: ProviderId; name: strin
     <WidgetCard span={span} title={view.error ?? d.handle} onClick={() => !preview && void ipc.openTarget(url(d))}>
       <div className="flex min-w-0 items-center gap-2">
         {glyph}
-        <div className="min-w-0 leading-tight">
-          <div className="font-semibold tabular-nums" style={{ fontSize: "var(--lb-large)" }}>
+        {span !== "icon" && (
+        <div className="min-w-0 leading-[1.1]">
+          <div className="truncate font-semibold tabular-nums" style={{ fontSize: "var(--lb-large)" }}>
             {formatCount(d.followers)}
+            {span === "3x1" && <span className="ms-1.5 font-normal lb-muted" style={{ fontSize: "var(--lb-small)" }}>{d.handle}</span>}
           </div>
           <div className="truncate" style={{ fontSize: "var(--lb-small)" }}>
             {span === "1x1" ? (
@@ -74,6 +77,7 @@ function SocialWidget(props: WidgetProps & { providerId: ProviderId; name: strin
             )}
           </div>
         </div>
+        )}
       </div>
     </WidgetCard>
   );

@@ -181,7 +181,11 @@ export function WeatherWidget({ span }: WidgetProps) {
         onClick={() => !preview && setOpen((o) => !o)}
       >
         <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: sky, boxShadow: "inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 0 0 1px rgb(255 255 255 / 0.12)", borderRadius: "inherit" }} />
-        {span === "1x1" ? (
+        {span === "icon" ? (
+          <div className="relative flex w-full items-center justify-center">
+            <WeatherGlyph code={d.code} isDay={d.isDay} size={20} />
+          </div>
+        ) : span === "1x1" ? (
           <div className="relative flex w-full items-center justify-center gap-1.5">
             <WeatherGlyph code={d.code} isDay={d.isDay} size={20} />
             <span className="font-light tabular-nums" style={{ fontSize: "var(--lb-large)" }}>{deg(d.current)}</span>

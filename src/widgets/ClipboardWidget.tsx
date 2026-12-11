@@ -140,9 +140,9 @@ export function ClipboardWidget({ span, preview }: WidgetProps) {
         onClick={() => !preview && setOpen((o) => !o)}
         className="cursor-pointer"
       >
-        <div className={`flex w-full min-w-0 items-center gap-2 ${span === "1x1" ? "justify-center" : ""}`}>
+        <div className={`flex w-full min-w-0 items-center gap-2 ${(span === "2x1" || span === "3x1") ? "" : "justify-center"}`}>
           <ClipboardList size={17} strokeWidth={2.2} className="shrink-0" style={{ color: "var(--lb-accent)" }} />
-          {span === "1x1" ? (
+          {span === "icon" ? null : span === "1x1" ? (
             <span className="font-semibold tabular-nums">{items.length}</span>
           ) : (
             <div className="min-w-0 flex-1 leading-tight">

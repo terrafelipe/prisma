@@ -40,9 +40,10 @@ export function ScreenTimeWidget({ span }: WidgetProps) {
   return (
     <>
       <WidgetCard span={span} cardRef={ref} title={t("widget.screen-time.name")} onClick={() => !preview && setOpen((o) => !o)}>
-        <div className="flex h-full w-full items-center gap-2">
+        <div className={`flex h-full w-full items-center gap-2 ${span === "icon" ? "justify-center" : ""}`}>
           <Hourglass size={18} className="shrink-0" style={{ color: "var(--lb-accent)" }} />
-          <div className="min-w-0 shrink-0 leading-tight">
+          {span !== "icon" && (
+          <div className="min-w-0 shrink-0 leading-[1.1]">
             <div className="whitespace-nowrap lb-muted" style={{ fontSize: "var(--lb-small)" }}>
               {span === "1x1" ? t("screenTime.short") : t("screenTime.label")}
             </div>
@@ -50,7 +51,8 @@ export function ScreenTimeWidget({ span }: WidgetProps) {
               {data ? formatDuration(data.totalSeconds) : "–"}
             </div>
           </div>
-          {span !== "1x1" && (
+          )}
+          {(span === "2x1" || span === "3x1") && (
             <div className="flex h-[62%] min-w-0 flex-1 items-end gap-[2px]">
               {visible.map((v, i) => (
                 <div

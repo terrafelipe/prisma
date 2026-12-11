@@ -105,7 +105,7 @@ export function SearchWidget({ span, preview, palette }: WidgetProps & { palette
   const [armed, setArmed] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const isPalette = !!palette;
-  const compact = span === "1x1" || isPalette;
+  const compact = span === "1x1" || span === "icon" || isPalette;
   /** 1x1: the flyout (with the input) is open. */
   const [expanded, setExpanded] = useState(isPalette);
   const settings = useSettings();

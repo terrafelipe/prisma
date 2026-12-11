@@ -82,24 +82,26 @@ export function PomodoroWidget({ span, instance, preview }: WidgetProps) {
 
   return (
     <WidgetCard span={span}>
-      <div className="flex w-full items-center gap-2">
-        <div className="min-w-0 flex-1 leading-tight">
+      <div className={`flex w-full items-center gap-2 ${span === "icon" ? "justify-center" : ""}`}>
+        {span !== "icon" && (
+        <div className="min-w-0 flex-1 leading-[1.1]">
           <div className="truncate lb-muted" style={{ fontSize: "var(--lb-small)" }}>
             {state.phase === "focus" ? t("pomodoro.focus", { round: state.round }) : t("pomodoro.break")}
           </div>
           <div className="font-semibold tabular-nums" style={{ fontSize: "var(--lb-large)", color: state.running ? color : undefined }}>
             {formatClock(remaining / 1000)}
           </div>
-          {span !== "1x1" && (
-            <div className="mt-0.5 h-[3px] w-full rounded-full" style={{ background: "var(--lb-track)" }}>
-              <div className="h-full rounded-full" style={{ width: `${progress * 100}%`, background: color }} />
-            </div>
-          )}
         </div>
-        <button className="lb-icon-btn h-7 w-7 shrink-0" style={{ background: color, color: "#fff" }} onClick={toggle} aria-label={state.running ? t("common.pause") : t("common.start")}>
+        )}
+        {(span === "2x1" || span === "3x1") && (
+          <div className="absolute inset-x-2.5 bottom-[3px] h-[2px] rounded-full" style={{ background: "var(--lb-track)" }}>
+            <div className="h-full rounded-full" style={{ width: `${progress * 100}%`, background: color }} />
+          </div>
+        )}
+        <button className="lb-icon-btn shrink-0" style={{ width: "min(28px, calc(var(--lb-tile-h) - 4px))", height: "min(28px, calc(var(--lb-tile-h) - 4px))", background: color, color: "#fff" }} onClick={toggle} aria-label={state.running ? t("common.pause") : t("common.start")}>
           {state.running ? <Pause size={12} fill="currentColor" /> : <Play size={12} fill="currentColor" className="translate-x-[1px]" />}
         </button>
-        {span !== "1x1" && (
+        {(span === "2x1" || span === "3x1") && (
           <button className="lb-icon-btn h-6 w-6 shrink-0" onClick={reset} aria-label={t("common.reset")}>
             <RotateCcw size={12} />
           </button>
@@ -128,17 +130,19 @@ export function StopwatchWidget({ span, instance, preview }: WidgetProps) {
   const tenths = Math.floor((elapsed % 1000) / 100);
   return (
     <WidgetCard span={span}>
-      <div className="flex w-full items-center gap-1.5">
+      <div className={`flex w-full items-center gap-1.5 ${span === "icon" ? "justify-center" : ""}`}>
+        {span !== "icon" && (
         <div className="min-w-0 flex-1 font-semibold tabular-nums" style={{ fontSize: "var(--lb-large)" }}>
           {formatClock(elapsed / 1000)}
           <span className="lb-muted" style={{ fontSize: "var(--lb-small)" }}>
             .{tenths}
           </span>
         </div>
+        )}
         <button className="lb-icon-btn h-6 w-6 shrink-0" style={{ background: "var(--lb-accent)", color: "#fff" }} onClick={toggle} aria-label={state.running ? t("common.pause") : t("common.start")}>
           {state.running ? <Pause size={11} fill="currentColor" /> : <Play size={11} fill="currentColor" className="translate-x-[1px]" />}
         </button>
-        {(span !== "1x1" || (!state.running && elapsed > 0)) && (
+        {((span === "2x1" || span === "3x1") || (span === "1x1" && !state.running && elapsed > 0)) && (
           <button className="lb-icon-btn h-6 w-6 shrink-0" onClick={() => !preview && setState({ running: false, startedAt: 0, accumulatedMs: 0 })} aria-label={t("common.reset")}>
             <RotateCcw size={11} />
           </button>
@@ -186,7 +190,15 @@ export function TodosWidget({ span, instance, preview }: WidgetProps) {
     <>
       <WidgetCard span={span} cardRef={ref} onClick={() => !preview && setOpen((o) => !o)}>
         <div className="flex w-full min-w-0 items-center gap-2">
-          <ListTodo size={17} className="shrink-0" style={{ color: "var(--lb-accent)" }} />
+          <span className="relative mx-auto shrink-0">
+            <ListTodo size={17} style={{ color: "var(--lb-accent)" }} />
+            {span === "icon" && pending.length > 0 && (
+              <span className="absolute -end-2 -top-1.5 min-w-[14px] rounded-full px-1 text-center text-[9px] font-bold leading-[14px]" style={{ background: "var(--lb-accent)", color: "#fff" }}>
+                {pending.length}
+              </span>
+            )}
+          </span>
+          {span !== "icon" && (
           <div className="min-w-0 flex-1 leading-tight">
             <div className="truncate font-semibold">{pending.length === 0 ? t("todos.allDone") : t("todos.count", { count: pending.length })}</div>
             {span !== "1x1" && first && (
@@ -204,6 +216,7 @@ export function TodosWidget({ span, instance, preview }: WidgetProps) {
               </button>
             )}
           </div>
+          )}
         </div>
       </WidgetCard>
       <Popover anchor={ref} open={open} onClose={() => setOpen(false)} width={300}>
@@ -308,13 +321,15 @@ export function QuickNotesWidget({ span, instance, preview }: WidgetProps) {
     <>
       <WidgetCard span={span} cardRef={ref} onClick={() => !preview && (open ? close() : setOpen(true))}>
         <div className="flex w-full min-w-0 items-center gap-2">
-          <StickyNote size={17} className="shrink-0" style={{ color: "var(--lb-amber)" }} />
+          <StickyNote size={17} className="mx-auto shrink-0" style={{ color: "var(--lb-amber)" }} />
+          {span !== "icon" && (
           <div className="min-w-0 flex-1 leading-tight">
             <div className="truncate font-semibold">{t("notes.title")}</div>
             <div className="truncate lb-muted" style={{ fontSize: "var(--lb-small)" }}>
               {firstLine || t("notes.hint")}
             </div>
           </div>
+          )}
         </div>
       </WidgetCard>
       <Popover anchor={ref} open={open} onClose={close} width={340}>
@@ -370,7 +385,7 @@ export function WorldClocksWidget({ span }: WidgetProps) {
   const settings = useSettings();
   const { t } = useI18n();
   const now = new Date(useNow(60_000));
-  const clocks = (settings?.worldClocks ?? DEFAULT_WORLD_CLOCKS).slice(0, span === "1x1" ? 1 : span === "2x1" ? 2 : 3);
+  const clocks = (settings?.worldClocks ?? DEFAULT_WORLD_CLOCKS).slice(0, span === "icon" || span === "1x1" ? 1 : span === "2x1" ? 2 : 3);
   return (
     <WidgetCard span={span} className="justify-around gap-1">
       {clocks.map((c) => {
@@ -384,11 +399,13 @@ export function WorldClocksWidget({ span }: WidgetProps) {
         }
         return (
           <div key={`${c.label}-${c.timeZone}`} className="flex min-w-0 items-center gap-1.5">
-            {valid && <AnalogClock date={now} timeZone={c.timeZone} size={22} />}
+            {valid && <AnalogClock date={now} timeZone={c.timeZone} size={span === "icon" ? 20 : 22} />}
+            {span !== "icon" && (
             <div className="min-w-0 leading-tight">
               <div className="font-semibold" style={{ fontSize: "var(--lb-small)" }}>{c.label}</div>
               <div className="truncate tabular-nums lb-muted" style={{ fontSize: "var(--lb-small)" }}>{time}</div>
             </div>
+            )}
           </div>
         );
       })}
@@ -408,9 +425,9 @@ const FOLDERS: Array<{ id: string; label: TranslationKey; short: TranslationKey;
 export function QuickFoldersWidget({ span, preview }: WidgetProps) {
   const [error, setError] = useState<string | null>(null);
   const { t } = useI18n();
-  const shown = span === "1x1" ? FOLDERS.slice(0, 2) : FOLDERS;
+  const shown = span === "icon" ? FOLDERS.slice(0, 1) : span === "1x1" ? FOLDERS.slice(0, 2) : FOLDERS;
   return (
-    <WidgetCard span={span} padded={false} className="gap-0.5 p-1" title={error ?? undefined}>
+    <WidgetCard span={span} padded={false} className={`gap-0.5 ${span === "icon" ? "p-[3px]" : "p-1"}`} title={error ?? undefined}>
       {shown.map(({ id, label, short, icon: Icon }) => (
         <button
           key={id}

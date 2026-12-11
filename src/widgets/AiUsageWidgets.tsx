@@ -148,7 +148,7 @@ function TierRow(props: { tier: UsageTier; now: number; long: boolean; balance?:
           <AlertTriangle size={9} style={{ color: "var(--lb-amber)" }} />
         </span>
       )}
-      {reset && <span className="shrink-0 tabular-nums lb-faint">{reset}</span>}
+      {reset && <span className="lb-tier-reset shrink-0 tabular-nums lb-faint">{reset}</span>}
       <span className="w-[32px] shrink-0 whitespace-nowrap text-end font-bold tabular-nums">{formatPercent(tier.percent)}</span>
     </div>
   );
@@ -240,7 +240,7 @@ function AiUsageWidget(props: WidgetProps & { providerId: ProviderId; name: stri
   const now = useNow(60_000); // minute-level reset countdowns; aligned ticks
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement | null>(null);
-  const glyph = <BrandGlyph id={providerId} size={span === "1x1" ? 26 : 24} />;
+  const glyph = <BrandGlyph id={providerId} size={span === "icon" ? 20 : span === "1x1" ? 26 : 24} />;
   const data = view.data;
 
   useEffect(() => {
@@ -263,12 +263,14 @@ function AiUsageWidget(props: WidgetProps & { providerId: ProviderId; name: stri
   const toggle = () => !preview && setOpen((o) => !o);
 
   let body;
-  if (span === "1x1") {
+  if (span === "icon") {
+    body = glyph;
+  } else if (span === "1x1") {
     const top = [...data.tiers].sort((a, b) => b.percent - a.percent)[0];
     body = (
       <div className="flex w-full items-center gap-2">
         {glyph}
-        <div className="min-w-0 flex-1 leading-tight">
+        <div className="min-w-0 flex-1 leading-[1.1]">
           <div className="font-bold tabular-nums" style={{ fontSize: "var(--lb-large)", color: top ? usageColor(top.percent, "var(--lb-text)") : undefined }}>
             {top ? formatPercent(top.percent) : "–"}
           </div>
@@ -279,11 +281,11 @@ function AiUsageWidget(props: WidgetProps & { providerId: ProviderId; name: stri
       </div>
     );
   } else {
-    const tiers = data.tiers.slice(0, span === "3x1" ? 3 : 2);
+    const tiers = data.tiers.slice(0, 2);
     body = (
       <div className="flex w-full min-w-0 items-center gap-2">
         {glyph}
-        <div className="flex min-w-0 flex-1 flex-col justify-center gap-[3px]">
+        <div className="lb-tiers flex min-w-0 flex-1 flex-col justify-center gap-[3px]">
           {tiers.length < 2 && (
             <div className="flex items-baseline gap-1 truncate font-semibold" style={{ fontSize: "var(--lb-small)", lineHeight: 1.1 }}>
               {name}

@@ -368,11 +368,11 @@ export function MonthCalendar(props: { events: CalendarEvent[]; configured: bool
 function DayBadge({ now }: { now: Date }) {
   const badge = formatDayBadge(now);
   return (
-    <div className="flex h-[calc(100%-8px)] aspect-square shrink-0 flex-col items-center justify-center gap-[1px] overflow-hidden rounded-[9px]" style={{ background: "var(--lb-card-hover)" }}>
-      <div className="font-bold uppercase leading-none tracking-wide" style={{ fontSize: "calc(var(--lb-small) - 1px)", color: "var(--lb-red)" }}>
+    <div className="flex h-[calc(100%-4px)] aspect-square shrink-0 flex-col items-center justify-center overflow-hidden rounded-[9px]" style={{ background: "var(--lb-card-hover)" }}>
+      <div className="font-bold uppercase leading-none tracking-wide" style={{ fontSize: "calc(var(--lb-small) - 2px)", color: "var(--lb-red)" }}>
         {badge.weekday}
       </div>
-      <div className="font-bold leading-none tabular-nums" style={{ fontSize: "calc(var(--lb-large) + 1px)" }}>
+      <div className="font-bold leading-none tabular-nums" style={{ fontSize: "calc(var(--lb-large) - 1px)" }}>
         {badge.day}
       </div>
     </div>
@@ -439,14 +439,14 @@ export function CalendarWidget({ span }: WidgetProps) {
         span={span}
         cardRef={ref}
         padded={false}
-        className="gap-2 ps-1 pe-2.5"
+        className={span === "icon" ? "justify-center" : "gap-2 ps-1 pe-2.5"}
         title={next ? `${t("calendar.nextEvent")} · ${next.title}` : undefined}
         onClick={() => {
           if (!preview) setOpen((o) => !o);
         }}
       >
         <DayBadge now={now} />
-        {body}
+        {span !== "icon" && body}
       </WidgetCard>
       <Popover anchor={ref} open={open} onClose={() => setOpen(false)} width={640} testId="calendar-popover">
         <MonthCalendar events={view.data?.events ?? []} configured={Boolean(view.data)} now={now} />

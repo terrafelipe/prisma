@@ -1922,6 +1922,27 @@ html[data-eco="true"] .lb-frame-preset {
 }
 
 /* Free width (lib/freeWidth): the slot holds the dragged width and the tile fills it, whatever size it set itself. */
+/* AI tile at 2x1 on the smallest bar: the reset countdown is the column that gives way. */
+.lb-tiers {
+  container: lb-tiers / inline-size;
+}
+@container lb-tiers (max-width: 123px) {
+  .lb-tier-reset {
+    display: none;
+  }
+}
+/* Day timeline: the hour ruler only fits a tile at least 35 px tall. */
+.lb-day {
+  container: lb-day / size;
+}
+.lb-day-ruler {
+  display: none;
+}
+@container lb-day (min-height: 35px) {
+  .lb-day-ruler {
+    display: block;
+  }
+}
 .lb-free > .lb-card,
 .lb-free > .lb-tray-slot,
 .lb-free > .lb-tray-slot > .lb-card {

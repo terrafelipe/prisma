@@ -144,9 +144,9 @@ export function RecentFilesWidget({ span, preview }: WidgetProps) {
   return (
     <>
       <WidgetCard span={span} cardRef={ref} title={error ?? t("widget.recent.name")} onClick={() => !preview && setOpen((o) => !o)} className="cursor-pointer">
-        <div className={`flex w-full min-w-0 items-center gap-2 ${span === "1x1" ? "justify-center" : ""}`}>
+        <div className={`flex w-full min-w-0 items-center gap-2 ${(span === "2x1" || span === "3x1") ? "" : "justify-center"}`}>
           <FileClock size={17} strokeWidth={2.2} className="shrink-0" style={{ color: "var(--lb-accent)" }} />
-          {span !== "1x1" && (
+          {(span === "2x1" || span === "3x1") && (
             <div className="min-w-0 flex-1 leading-tight">
               <div className="truncate font-semibold">{t("widget.recent.name")}</div>
               <div className="flex min-w-0 items-center gap-1 lb-muted" style={{ fontSize: "var(--lb-small)" }}>
