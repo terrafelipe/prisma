@@ -52,6 +52,7 @@ export const pt: Dictionary = {
   "peripherals.readAgo": "Lido há {n} min",
   "peripherals.neverRead": "Ainda não lido",
   "peripherals.open": "Abrir no {app}",
+  "size.auto": "Ajustado",
   "menu.appearance": "Aparência",
   "volume.panelTitle": "Som",
   "tray.title": "Em segundo plano",

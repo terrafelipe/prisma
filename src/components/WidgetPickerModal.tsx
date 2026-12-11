@@ -60,7 +60,7 @@ function WidgetTile(props: { def: WidgetDefinition; count: number; onAdd: (span:
               style={{ background: s === span ? "var(--lb-accent)" : "var(--lb-card-hover)", color: s === span ? "#fff" : undefined }}
               onClick={() => setSpan(s)}
             >
-              {s}
+              {s === "auto" ? t("size.auto") : s}
             </button>
           ))}
         <button

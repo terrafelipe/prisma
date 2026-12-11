@@ -558,7 +558,7 @@ export function DockContainer() {
           icon: Maximize2,
           submenu: def.sizes.map((s: Span) => ({
             id: `size-${s}`,
-            label: s,
+            label: s === "auto" ? t("size.auto") : s,
             checked: inst.span === s,
             onSelect: () => persist(layout.map((l) => (l.instanceId === inst.instanceId ? { ...l, span: s } : l))),
           })),

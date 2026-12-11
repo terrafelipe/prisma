@@ -55,7 +55,8 @@ function DeviceIcon({ id, size }: { id: Peripheral["id"]; size: number | string 
   return <Icon size={size} strokeWidth={2.2} />;
 }
 
-function Ring({ p }: { p: Peripheral }) {
+/** `bare`: the 1x1 tile, ring only; the number stays in the tooltip and the flyout. */
+function Ring({ p, bare }: { p: Peripheral; bare?: boolean }) {
   const pct = useCountUp(p.percent ?? 0);
   const color = tone(p);
   return (
@@ -86,9 +87,11 @@ function Ring({ p }: { p: Peripheral }) {
           </span>
         )}
       </div>
-      <span className="font-semibold tabular-nums" style={{ color: p.charge === "asleep" ? "var(--lb-faint)" : "var(--lb-text)" }}>
-        {p.percent === null ? "–" : `${pct}%`}
-      </span>
+      {!bare && (
+        <span className="font-semibold tabular-nums" style={{ color: p.charge === "asleep" ? "var(--lb-faint)" : "var(--lb-text)" }}>
+          {p.percent === null ? "–" : `${pct}%`}
+        </span>
+      )}
     </div>
   );
 }
@@ -132,7 +135,8 @@ function Row({ p, now }: { p: Peripheral; now: number }) {
   );
 }
 
-export function PeripheralsWidget({ preview }: WidgetProps) {
+export function PeripheralsWidget({ span, preview }: WidgetProps) {
+  const unit = span === "1x1";
   const { t } = useI18n();
   const ref = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
@@ -153,7 +157,7 @@ export function PeripheralsWidget({ preview }: WidgetProps) {
         aria-haspopup="dialog"
         aria-expanded={open}
         title={tip}
-        className={`lb-card lb-focus flex shrink-0 items-center gap-3 px-2 ${empty ? "" : "cursor-pointer"}`}
+        className={`lb-card lb-focus flex shrink-0 items-center px-2 ${unit ? "lb-unit-min gap-2" : "gap-3"} ${empty ? "" : "cursor-pointer"}`}
         style={{ height: "var(--lb-tile-h)" }}
         onClick={toggle}
         onKeyDown={(e) => {
@@ -169,7 +173,7 @@ export function PeripheralsWidget({ preview }: WidgetProps) {
             <Headphones size={16} strokeWidth={2.2} />
           </span>
         ) : (
-          list.map((p) => <Ring key={p.id} p={p} />)
+          list.map((p) => <Ring key={p.id} p={p} bare={unit} />)
         )}
       </div>
       <Popover anchor={ref} open={open} onClose={() => setOpen(false)} width={320} testId="peripherals-flyout">
