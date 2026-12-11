@@ -1,0 +1,172 @@
+// « Periféricos »: battery of the wireless mouse and headset, a ring and a number per device; the
+// flyout shows the state, a large bar, when it was read and a button to the maker's app.
+// Takes no room while no receiver is plugged in.
+
+import { ExternalLink, Headphones, Mouse, Zap } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Popover } from "../components/ui";
+import { useI18n } from "../i18n";
+import { ipc } from "../lib/ipc";
+import { useNow, usePolled } from "../lib/hooks";
+import type { Peripheral, WidgetProps } from "../types/prisma";
+
+const SAMPLE: Peripheral[] = [
+  { id: "mouse", name: "Rapoo", percent: 98, charge: "battery", readAt: null, app: null },
+  { id: "headset", name: "MCHOSE X9", percent: 37, charge: "charging", readAt: null, app: null },
+];
+const EASE = "700ms cubic-bezier(0.16, 1, 0.3, 1)";
+const R = 15;
+const CIRCLE = 2 * Math.PI * R;
+
+function tone(p: Peripheral): string {
+  if (p.charge === "asleep" || p.percent === null) return "var(--lb-faint)";
+  if (p.charge !== "battery" || p.percent > 50) return "var(--lb-green)";
+  return p.percent > 20 ? "var(--lb-amber)" : "var(--lb-red)";
+}
+
+/** Eases a shown number toward `target` (expo out); jumps when the user asks for reduced motion. */
+function useCountUp(target: number): number {
+  const [shown, setShown] = useState(target);
+  const from = useRef(target);
+  useEffect(() => {
+    const start = from.current;
+    if (start === target || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      from.current = target;
+      setShown(target);
+      return;
+    }
+    const t0 = performance.now();
+    let frame = 0;
+    const step = (t: number) => {
+      const k = Math.min(1, (t - t0) / 700);
+      const v = Math.round(start + (target - start) * (1 - Math.pow(2, -10 * k)));
+      from.current = v;
+      setShown(v);
+      if (k < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [target]);
+  return shown;
+}
+
+function DeviceIcon({ id, size }: { id: Peripheral["id"]; size: number }) {
+  const Icon = id === "mouse" ? Mouse : Headphones;
+  return <Icon size={size} strokeWidth={2.2} />;
+}
+
+function Ring({ p }: { p: Peripheral }) {
+  const pct = useCountUp(p.percent ?? 0);
+  const color = tone(p);
+  return (
+    <div className="flex items-center gap-1.5">
+      <div className="relative grid h-[34px] w-[34px] place-items-center">
+        <svg viewBox="0 0 34 34" className="absolute inset-0 -rotate-90" aria-hidden>
+          <circle cx="17" cy="17" r={R} fill="none" stroke="var(--lb-track)" strokeWidth="2.75" />
+          <circle
+            cx="17"
+            cy="17"
+            r={R}
+            fill="none"
+            stroke={color}
+            strokeWidth="2.75"
+            strokeLinecap="round"
+            strokeDasharray={CIRCLE}
+            strokeDashoffset={CIRCLE * (1 - (p.percent ?? 0) / 100)}
+            style={{ transition: `stroke-dashoffset ${EASE}, stroke ${EASE}` }}
+          />
+        </svg>
+        <span style={{ color: p.charge === "asleep" ? "var(--lb-faint)" : "var(--lb-text)" }}>
+          <DeviceIcon id={p.id} size={16} />
+        </span>
+        {(p.charge === "charging" || p.charge === "full") && (
+          <span className="absolute -end-0.5 -top-0.5 grid h-3.5 w-3.5 place-items-center rounded-full" style={{ background: "var(--lb-green)" }}>
+            <Zap size={9} strokeWidth={3} fill="#fff" color="#fff" />
+          </span>
+        )}
+      </div>
+      <span className="text-[13px] font-semibold tabular-nums" style={{ color: p.charge === "asleep" ? "var(--lb-faint)" : "var(--lb-text)" }}>
+        {p.percent === null ? "–" : `${pct}%`}
+      </span>
+    </div>
+  );
+}
+
+function Row({ p, now }: { p: Peripheral; now: number }) {
+  const { t } = useI18n();
+  const pct = useCountUp(p.percent ?? 0);
+  const color = tone(p);
+  const minutes = p.readAt === null ? null : Math.floor((now - p.readAt) / 60000);
+  const read = minutes === null ? t("peripherals.neverRead") : minutes < 1 ? t("peripherals.readNow") : t("peripherals.readAgo", { n: minutes });
+  return (
+    <li className="rounded-[10px] p-2.5" style={{ background: "var(--lb-card)" }}>
+      <div className="flex items-center gap-2.5">
+        <span style={{ color }}>
+          <DeviceIcon id={p.id} size={18} />
+        </span>
+        <div className="min-w-0 flex-1 leading-tight">
+          <div className="truncate text-[12.5px] font-semibold">{t(p.id === "mouse" ? "peripherals.mouse" : "peripherals.headset", { name: p.name })}</div>
+          <div className="text-[11px] lb-faint">{t(`peripherals.${p.charge}`)}</div>
+        </div>
+        <div className="text-[20px] font-semibold tabular-nums" style={{ color, transition: `color ${EASE}` }}>
+          {p.percent === null ? "–" : `${pct}%`}
+        </div>
+      </div>
+      <div className="my-2 h-1.5 w-full overflow-hidden rounded-full" style={{ background: "var(--lb-track)" }}>
+        <div className="h-full rounded-full" style={{ width: `${p.percent ?? 0}%`, background: color, transition: `width ${EASE}, background ${EASE}` }} />
+      </div>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[10.5px] tabular-nums lb-faint">{read}</span>
+        {p.app && (
+          <button
+            className="lb-icon-btn lb-focus flex h-7 items-center gap-1.5 px-2.5 text-[11.5px] font-semibold"
+            style={{ background: "var(--lb-track)" }}
+            onClick={() => void ipc.launchApp(p.app!)}
+          >
+            {t("peripherals.open", { app: p.id === "mouse" ? "A HUB" : "MCHOSE HUB" })}
+            <ExternalLink size={12} strokeWidth={2.2} />
+          </button>
+        )}
+      </div>
+    </li>
+  );
+}
+
+export function PeripheralsWidget({ preview }: WidgetProps) {
+  const { t } = useI18n();
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [open, setOpen] = useState(false);
+  const [live] = usePolled(ipc.peripherals, 5000, !preview);
+  const now = useNow(open ? 30000 : 0);
+  const list = preview ? SAMPLE : (live ?? []);
+  if (list.length === 0) return null;
+
+  const tip = list.map((p) => `${p.name}: ${p.percent === null ? "–" : `${p.percent}%`}`).join(" · ");
+  return (
+    <>
+      <div
+        ref={ref}
+        role="button"
+        tabIndex={0}
+        aria-label={t("widget.peripherals.name")}
+        title={tip}
+        className="lb-card lb-focus flex shrink-0 cursor-pointer items-center gap-3 px-2"
+        style={{ height: "calc(var(--lb-height) - 2 * var(--lb-padding))" }}
+        onClick={() => !preview && setOpen((o) => !o)}
+        onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && !preview && setOpen((o) => !o)}
+      >
+        {list.map((p) => (
+          <Ring key={p.id} p={p} />
+        ))}
+      </div>
+      <Popover anchor={ref} open={open} onClose={() => setOpen(false)} width={320} testId="peripherals-flyout">
+        <div className="mb-2 font-semibold">{t("widget.peripherals.name")}</div>
+        <ul className="flex flex-col gap-1.5">
+          {list.map((p) => (
+            <Row key={p.id} p={p} now={now} />
+          ))}
+        </ul>
+      </Popover>
+    </>
+  );
+}

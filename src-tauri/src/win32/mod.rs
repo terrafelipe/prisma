@@ -18,6 +18,7 @@ pub mod media_smtc;
 pub mod memory;
 pub mod microphone;
 pub mod os;
+pub mod peripherals;
 pub mod power;
 pub mod recent;
 pub mod screen_time;

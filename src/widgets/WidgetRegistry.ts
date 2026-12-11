@@ -42,6 +42,7 @@ import {
   MoonStar,
   Images,
   Usb,
+  Headphones,
   Layers,
   Inbox,
 } from "lucide-react";
@@ -89,6 +90,7 @@ import { MicrophoneWidget, RecentFilesWidget } from "./ActivityWidgets";
 import { DayTimelineWidget, SunWidget } from "./DayWidgets";
 import { MediaFrameWidget } from "./MediaFrameWidget";
 import { UsbEjectWidget } from "./UsbEjectWidget";
+import { PeripheralsWidget } from "./PeripheralsWidget";
 import { DesktopsWidget, ShelfWidget } from "./WorkspaceWidgets";
 
 const S1: Span[] = ["1x1"];
@@ -118,6 +120,7 @@ const CAPABILITIES: Record<string, Capability[]> = {
   battery: ["system:power"],
   "hidden-tray": ["system:windows"],
   usb: ["system:devices"],
+  peripherals: ["system:devices"],
   brightness: ["system:display"],
   volume: ["system:audio", "system:network", "system:devices"],
   search: ["system:windows", "fs:read", "clipboard:read", "system:power"],
@@ -178,6 +181,7 @@ const BASE_WIDGETS: Omit<WidgetDefinition, "capabilities">[] = [
   { id: "storage", name: "Free Storage", description: "Free space on the system drive", category: "System", sizes: S12, defaultSize: "1x1", icon: HardDrive, keywords: ["disk", "space", "drive"], component: StorageWidget },
   { id: "hidden-tray", name: "Hidden Icons", description: "The ^ chevron: background tray apps (Riot, Discord, AMD…) in a popup", category: "System", sizes: ["auto"], defaultSize: "auto", icon: ChevronUp, keywords: ["tray", "notification area", "systray", "background", "icônes cachées", "zone de notification", "riot", "discord"], component: HiddenTrayButton },
   { id: "usb", name: "USB Eject", description: "Removable and external drives with one-click safe removal", category: "System", sizes: ["auto"], defaultSize: "auto", icon: Usb, keywords: ["usb", "eject", "éjecter", "clé", "drive", "safely remove", "retirer"], component: UsbEjectWidget },
+  { id: "peripherals", name: "Peripherals", description: "Battery of the wireless mouse and headset", category: "System", sizes: ["auto"], defaultSize: "auto", icon: Headphones, keywords: ["battery", "mouse", "headset", "bateria", "periféricos", "rapoo", "mchose", "wireless"], component: PeripheralsWidget },
   { id: "brightness", name: "Brightness", description: "Screen brightness: laptop panel and DDC/CI monitors", category: "System", sizes: S12, defaultSize: "1x1", icon: SunMedium, keywords: ["luminosité", "écran", "display", "monitor", "ddc", "backlight"], component: BrightnessWidget },
   { id: "volume", name: "Quick Settings", description: "Wi-Fi, Bluetooth, volume and output device, like Windows", category: "System", sizes: S12, defaultSize: "1x1", icon: Volume2, keywords: ["sound", "audio", "speaker", "mute", "son", "haut-parleur", "sourdine", "wifi", "internet", "bluetooth", "quick settings", "volume", "som"], component: VolumeWidget },
   { id: "keyboard", name: "Keyboard Layout", description: "Active input language (ENG / FRA)", category: "System", sizes: S1, defaultSize: "1x1", icon: Keyboard, keywords: ["language", "input", "ime"], component: KeyboardLayoutWidget },
