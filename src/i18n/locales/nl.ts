@@ -374,6 +374,7 @@ export const nl: Dictionary = {
   "media.paused": "Gepauzeerd",
   "media.showLiner": "Liner tonen",
   "dock.showDesktop": "Bureaublad tonen",
+  "dock.resizeWidget": "Sleep om de breedte te wijzigen · dubbelklik voor de standaardgrootte",
   "media.detach": "Losmaken naar het bureaublad",
   "media.attach": "Terugzetten in het dock",
   "media.openLiner": "Liner openen",

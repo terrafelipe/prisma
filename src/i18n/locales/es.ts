@@ -374,6 +374,7 @@ export const es: Dictionary = {
   "media.paused": "En pausa",
   "media.showLiner": "Mostrar Liner",
   "dock.showDesktop": "Mostrar el escritorio",
+  "dock.resizeWidget": "Arrastra para cambiar el ancho · doble clic para el tamaño por defecto",
   "media.detach": "Separar al escritorio",
   "media.attach": "Volver a poner en el dock",
   "media.openLiner": "Abrir Liner",

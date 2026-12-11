@@ -374,6 +374,7 @@ export const fa: Dictionary = {
   "media.paused": "متوقف",
   "media.showLiner": "نمایش Liner",
   "dock.showDesktop": "نمایش دسکتاپ",
+  "dock.resizeWidget": "برای تغییر عرض بکشید · دوبار کلیک برای اندازهٔ پیش‌فرض",
   "media.detach": "جدا کردن به دسکتاپ",
   "media.attach": "بازگرداندن به داک",
   "media.openLiner": "باز کردن Liner",

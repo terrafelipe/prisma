@@ -374,6 +374,7 @@ export const zh: Dictionary = {
   "media.paused": "已暂停",
   "media.showLiner": "显示 Liner",
   "dock.showDesktop": "显示桌面",
+  "dock.resizeWidget": "拖动以调整宽度 · 双击恢复默认大小",
   "media.detach": "分离到桌面",
   "media.attach": "放回程序坞",
   "media.openLiner": "打开 Liner",

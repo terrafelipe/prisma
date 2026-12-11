@@ -1921,6 +1921,49 @@ html[data-eco="true"] .lb-frame-preset {
   justify-content: center;
 }
 
+/* Free width (lib/freeWidth): the slot holds the dragged width and the tile fills it, whatever size it set itself. */
+.lb-free > .lb-card {
+  width: 100% !important;
+}
+/* End-edge grip: invisible at rest, a short bar fades in on hover; accent while snapped to 1x1 / 2x1 / 3x1. */
+.lb-resize-grip {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: -5px;
+  z-index: 3;
+  width: 10px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.lb-resize-grip::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 3px;
+  height: 16px;
+  border-radius: 3px;
+  background: var(--lb-muted);
+  opacity: 0;
+  translate: -50% -50%;
+  transition:
+    opacity 140ms ease,
+    height 140ms ease,
+    background-color 140ms ease;
+}
+[data-instance]:hover > .lb-resize-grip::after {
+  opacity: 0.55;
+}
+.lb-resize-grip:hover::after,
+.lb-resize-grip:active::after {
+  height: 22px;
+  background: var(--lb-text);
+  opacity: 1;
+}
+[data-snap] > .lb-resize-grip::after {
+  background: var(--lb-accent);
+}
+
 /* Side dock: square tiles as wide as the bar is thick (a 1x1 unit = the tile height). */
 .lb-pill[data-orient="vertical"] {
   --lb-unit: var(--lb-tile-h);

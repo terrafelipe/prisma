@@ -41,6 +41,7 @@ import { getWidget, sanitizeLayout, widgetName } from "../widgets/WidgetRegistry
 import { SearchWidget } from "../widgets/SearchWidget";
 import type { AudioDevice, LayoutItem, Span } from "../types/prisma";
 import { isRtl } from "../lib/rtl";
+import { pxToUnits, snap, spanAt, unitsToPx, widthRange } from "../lib/freeWidth";
 
 const SPRING = "transform 280ms cubic-bezier(0.2, 0.9, 0.3, 1.15)";
 
@@ -499,6 +500,65 @@ export function DockContainer() {
   };
   finishRef.current = finishPointer;
 
+  // ------------------------------------------------------------ free width: dragging a tile's end edge
+
+  // The width is written straight to the tile while dragging; React re-renders only when the shown layout changes.
+  const liveWidth = useRef<{ id: string; px: number } | null>(null);
+  const [, setLiveSpan] = useState<Span | null>(null);
+  const sizeLabelRef = useRef<HTMLDivElement | null>(null);
+
+  const startResize = (e: ReactPointerEvent<HTMLSpanElement>, item: LayoutItem, sizes: Span[], range: [number, number]) => {
+    if (e.button !== 0 || !layout) return;
+    e.preventDefault();
+    const grip = e.currentTarget;
+    const tile = grip.parentElement;
+    const label = sizeLabelRef.current;
+    const pill = pillRef.current;
+    if (!tile || !label || !pill) return;
+    grip.setPointerCapture(e.pointerId);
+    const x0 = e.clientX;
+    const w0 = tile.getBoundingClientRect().width;
+    // The grip sits on the end edge: in RTL that is the left one, so dragging left widens the tile.
+    const dir = isRtl() ? -1 : 1;
+    const fmt = new Intl.NumberFormat(i18n.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    let moved = false;
+    const move = (ev: PointerEvent) => {
+      if (!moved && Math.abs(ev.clientX - x0) < 2) return;
+      moved = true;
+      const { px, at } = snap(clamp(w0 + (ev.clientX - x0) * dir, range[0], range[1]), sizes, size);
+      liveWidth.current = { id: item.instanceId, px };
+      tile.style.width = `${px}px`;
+      if (at) tile.dataset.snap = "";
+      else delete tile.dataset.snap;
+      setLiveSpan(spanAt(px, sizes, size));
+      const r = tile.getBoundingClientRect();
+      label.textContent = at ?? fmt.format(pxToUnits(px, size));
+      label.style.transform = `translateX(calc(${(r.left + r.width / 2 - pill.getBoundingClientRect().left).toFixed(1)}px - 50%))`;
+      label.style.opacity = "1";
+    };
+    // lostpointercapture follows every release, including one whose pointerup never arrives.
+    const up = () => {
+      grip.removeEventListener("pointermove", move);
+      grip.removeEventListener("lostpointercapture", up);
+      label.style.opacity = "0";
+      delete tile.dataset.snap;
+      const end = liveWidth.current;
+      liveWidth.current = null;
+      setLiveSpan(null);
+      if (!moved || !end) return;
+      persist(
+        layout.map((l) =>
+          l.instanceId === item.instanceId ? { ...l, width: Math.round(pxToUnits(end.px, size) * 100) / 100, span: spanAt(end.px, sizes, size) } : l,
+        ),
+      );
+    };
+    grip.addEventListener("pointermove", move);
+    grip.addEventListener("lostpointercapture", up);
+  };
+
+  const resetWidth = (item: LayoutItem, span: Span) =>
+    layout && persist(layout.map((l) => (l.instanceId === item.instanceId ? { ...l, span, width: undefined } : l)));
+
   const itemStyle = (index: number, id: string): CSSProperties => {
     // The tile stays in place, faded: the bar's scroller would clip it once out; the ghost below follows the cursor.
     if (drag?.kind === "tear" && id === drag.id) return { opacity: 0.35, transition: "opacity 120ms ease" };
@@ -560,7 +620,7 @@ export function DockContainer() {
             id: `size-${s}`,
             label: s === "auto" ? t("size.auto") : s,
             checked: inst.span === s,
-            onSelect: () => persist(layout.map((l) => (l.instanceId === inst.instanceId ? { ...l, span: s } : l))),
+            onSelect: () => persist(layout.map((l) => (l.instanceId === inst.instanceId ? { ...l, span: s, width: undefined } : l))),
           })),
         });
       }
@@ -725,6 +785,7 @@ export function DockContainer() {
         <WindowsButton />
         <LiveIsland position={position} />
         <div ref={magLabelRef} className="lb-mag-label" style={position === "bottom" ? { bottom: `calc(100% + ${MAG_HEADROOM}px)` } : { top: `calc(100% + ${MAG_HEADROOM}px)` }} />
+        <div ref={sizeLabelRef} className="lb-mag-label" style={position === "bottom" ? { bottom: "calc(100% + 8px)" } : { top: "calc(100% + 8px)" }} />
         {/* Vertical headroom inside the horizontal scroller so magnified icons are not clipped. */}
         <div
           ref={scrollRef}
@@ -739,9 +800,14 @@ export function DockContainer() {
             const def = getWidget(item.widgetId);
             if (!def || settings?.disabledModules?.includes(def.id)) return null;
             // Side dock: every tile at 1x1; widgets that only exist wide stay in the layout but are not shown.
-            const span = !vertical || item.span === "auto" ? item.span : def.sizes.includes("1x1") ? "1x1" : null;
+            let span = !vertical || item.span === "auto" ? item.span : def.sizes.includes("1x1") ? "1x1" : null;
             if (!span) return null;
             const Component = def.component;
+            // Side dock: tiles stay square and keep their bottom-bar width for when the dock comes back down.
+            const range = vertical ? null : widthRange(def.sizes, size);
+            const live = liveWidth.current?.id === item.instanceId ? liveWidth.current.px : null;
+            const width = range && (live ?? (item.width !== undefined ? clamp(unitsToPx(item.width, size), range[0], range[1]) : null));
+            if (width) span = spanAt(width, def.sizes, size);
             return (
               <div
                 key={item.instanceId}
@@ -751,12 +817,21 @@ export function DockContainer() {
                   if (el) itemRefs.current.set(item.instanceId, el);
                   else itemRefs.current.delete(item.instanceId);
                 }}
-                className={`relative flex shrink-0 items-center ${vertical ? "w-full justify-center" : "h-full"}`}
-                style={itemStyle(index, item.instanceId)}
+                className={`relative flex shrink-0 items-center ${vertical ? "w-full justify-center" : "h-full"} ${width ? "lb-free" : ""}`}
+                style={width ? { ...itemStyle(index, item.instanceId), width } : itemStyle(index, item.instanceId)}
               >
                 <WidgetBoundary span={span}>
                   <Component instance={item} span={span} />
                 </WidgetBoundary>
+                {range && !drag && (
+                  <span
+                    className="lb-resize-grip"
+                    data-no-drag
+                    title={t("dock.resizeWidget")}
+                    onPointerDown={(e) => startResize(e, item, def.sizes, range)}
+                    onDoubleClick={() => resetWidth(item, def.defaultSize)}
+                  />
+                )}
               </div>
             );
           })}
