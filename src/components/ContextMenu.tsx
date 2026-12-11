@@ -2,7 +2,7 @@
 // window captures the cursor so clicking anywhere outside dismisses it.
 
 import { Check, ChevronRight, type LucideIcon } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useCapture } from "../lib/hitRegions";
 import { isRtl } from "../lib/rtl";
@@ -17,6 +17,8 @@ export interface MenuItem {
   disabled?: boolean;
   separatorBefore?: boolean;
   submenu?: MenuItem[];
+  /** Opens beside the row like a submenu, with free content instead of items. */
+  panel?: { width: number; content: ReactNode };
   onSelect?: () => void;
   /** Destructive item: the first click shows this label, the second one runs it. */
   confirm?: string;
@@ -37,10 +39,10 @@ function MenuList(props: { items: MenuItem[]; onClose: () => void; style: CSSPro
 
   const openSubmenu = (item: MenuItem) => {
     const row = rowRefs.current.get(item.id);
-    if (!row || !item.submenu) return;
+    if (!row || !(item.submenu || item.panel)) return;
     const r = row.getBoundingClientRect();
-    const width = menuWidth(item.submenu, 190);
-    const height = item.submenu.length * 30 + 12;
+    const width = item.panel ? item.panel.width : menuWidth(item.submenu ?? [], 190);
+    const height = item.panel ? 0 : (item.submenu ?? []).length * 30 + 12;
     // Opens toward the reading end (left in RTL), on the other side when it would leave the screen.
     const after = isRtl() ? r.left - width - 4 : r.right + 4;
     const before = isRtl() ? r.right + 4 : r.left - width - 4;
@@ -75,14 +77,14 @@ function MenuList(props: { items: MenuItem[]; onClose: () => void; style: CSSPro
               }}
               onMouseEnter={(e) => {
                 (e.currentTarget as HTMLButtonElement).style.background = "var(--lb-card-hover)";
-                if (item.submenu) openSubmenu(item);
+                if (item.submenu || item.panel) openSubmenu(item);
                 else setOpenSub(null);
               }}
               onMouseLeave={(e) => {
                 if (openSub !== item.id) (e.currentTarget as HTMLButtonElement).style.background = "";
               }}
               onClick={() => {
-                if (item.submenu) return openSubmenu(item);
+                if (item.submenu || item.panel) return openSubmenu(item);
                 if (item.confirm && confirming !== item.id) return setConfirming(item.id);
                 noteAction(`menu ${safeId(item.id)}`);
                 item.onSelect?.();
@@ -93,19 +95,37 @@ function MenuList(props: { items: MenuItem[]; onClose: () => void; style: CSSPro
                 {item.checked ? <Check size={13} /> : item.icon ? <item.icon size={14} className="opacity-80" /> : null}
               </span>
               <span className="flex-1 truncate" title={item.label}>{confirming === item.id ? item.confirm : item.label}</span>
-              {item.submenu && <ChevronRight size={13} className="rtl-flip opacity-60" />}
+              {(item.submenu || item.panel) && <ChevronRight size={13} className="rtl-flip opacity-60" />}
             </button>
           </div>
         ))}
       </div>
-      {openSub && (
-        <MenuList
-          items={items.find((i) => i.id === openSub)?.submenu ?? []}
-          onClose={onClose}
-          style={subStyle}
-        />
-      )}
+      {openSub && (() => {
+        const sub = items.find((i) => i.id === openSub);
+        return sub?.panel ? (
+          <MenuPanel label={sub.label} style={subStyle}>
+            {sub.panel.content}
+          </MenuPanel>
+        ) : (
+          <MenuList items={sub?.submenu ?? []} onClose={onClose} style={subStyle} />
+        );
+      })()}
     </>
+  );
+}
+
+/** Free-content submenu: measured once rendered, then kept on screen. */
+function MenuPanel({ label, style, children }: { label: string; style: CSSProperties; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [top, setTop] = useState<number | undefined>(undefined);
+  useLayoutEffect(() => {
+    const h = ref.current?.offsetHeight ?? 0;
+    setTop(Math.max(8, Math.min(Number(style.top ?? 0), window.innerHeight - h - 8)));
+  }, [style.top]);
+  return (
+    <div ref={ref} data-lb-menu role="group" aria-label={label} className="lb-menu lb-pop fixed z-[100] p-[10px]" style={{ ...style, top: top ?? style.top, color: "var(--lb-text)", fontSize: 13 }} onContextMenu={(e) => e.preventDefault()}>
+      {children}
+    </div>
   );
 }
 
@@ -129,7 +149,7 @@ export function ContextMenu(props: { x: number; y: number; items: MenuItem[]; on
   useEffect(() => {
     const onDown = (e: PointerEvent) => {
       const target = e.target as HTMLElement;
-      if (target.closest('[role="menu"]')) return;
+      if (target.closest('[role="menu"], [data-lb-menu]')) return;
       onClose();
     };
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();

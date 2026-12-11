@@ -9,22 +9,17 @@ import {
   SlidersHorizontal,
   Volume2,
   Languages,
-  Layers,
   LayoutGrid,
   Maximize2,
   Palette,
-  PanelBottom,
-  PanelLeft,
-  PanelRight,
-  PanelTop,
   Bug,
   Power,
-  Ruler,
   Settings as SettingsIcon,
   Trash2,
   Zap,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { AppearancePanel } from "./AppearancePanel";
 import { ContextMenu, type MenuItem } from "./ContextMenu";
 import { LiquidGlassCanvas } from "./LiquidGlassCanvas";
 import { WindowsButton } from "./SystemMenu";
@@ -32,7 +27,7 @@ import { LiveIsland } from "./LiveIsland";
 import { openSettings, WidgetBoundary } from "./ui";
 import { createPortal } from "react-dom";
 import { getHub, useHub } from "../engine/DataHub";
-import { APP_ICON_THEMES, GLASS_TINTS, SIZE_ORDER, SIZES, THEMES, THEME_ORDER, concentric, frostPreset } from "../engine/ThemeEngine";
+import { APP_ICON_THEMES, GLASS_TINTS, SIZES, THEMES, concentric, frostPreset } from "../engine/ThemeEngine";
 import { LANGUAGES, useI18n } from "../i18n";
 import { pushDragCapture, useHitRegion } from "../lib/hitRegions";
 import { GLASS_BULGE, MAG_HEADROOM, MAG_PEAK, attachMagnifier } from "../lib/magnify";
@@ -243,6 +238,12 @@ export function DockContainer() {
   // Settings › Apparence dial; cards stay concentric (radius − padding − 1, never below 8).
   // Never rounder than a full capsule: the SDF and the concentric cards both assume r <= height / 2.
   const dockRadius = full ? 0 : Math.min(settings?.dockRadius ?? size.radius, size.height / 2);
+
+  // Flyouts are portalled out of the pill: they read the bar's radius from the root (never under 16, so the
+  // sections inside stay rounded).
+  useEffect(() => {
+    document.documentElement.style.setProperty("--lb-menu-radius", `${Math.max(16, dockRadius)}px`);
+  }, [dockRadius]);
 
   useEffect(() => {
     if (clear) setGlassActive(false);
@@ -577,39 +578,7 @@ export function DockContainer() {
       // Like the Windows taskbar's own right-click menu.
       { id: "taskmgr", label: t("winx.taskmgr"), icon: Activity, separatorBefore: items.length > 0, onSelect: () => void ipc.openWinxItem("taskmgr") },
       { id: "add", label: t("menu.addWidgets"), icon: LayoutGrid, separatorBefore: true, onSelect: () => void ipc.openWindow("picker") },
-      {
-        id: "style",
-        label: t("menu.style"),
-        icon: Palette,
-        submenu: THEME_ORDER.map((id) => ({
-          id: `theme-${id}`,
-          label: t(`theme.${id}.name`),
-          checked: settings?.theme === id,
-          onSelect: () => void patchSettings((s) => ({ ...s, theme: id })),
-        })),
-      },
-      {
-        id: "dock-size",
-        label: t("menu.size"),
-        icon: Ruler,
-        submenu: SIZE_ORDER.map((sz) => ({
-          id: `dock-size-${sz}`,
-          label: t(`size.${sz}`),
-          checked: settings?.size === sz,
-          onSelect: () => void patchSettings((s) => ({ ...s, size: sz })),
-        })),
-      },
-      {
-        id: "position",
-        label: t("menu.position"),
-        icon: Layers,
-        submenu: [
-          { id: "pos-bottom", label: t("menu.bottom"), icon: PanelBottom, checked: position === "bottom", onSelect: () => void ipc.setDockPosition("bottom") },
-          { id: "pos-top", label: t("menu.top"), icon: PanelTop, checked: position === "top", onSelect: () => void ipc.setDockPosition("top") },
-          { id: "pos-left", label: t("menu.left"), icon: PanelLeft, checked: position === "left", onSelect: () => void ipc.setDockPosition("left") },
-          { id: "pos-right", label: t("menu.right"), icon: PanelRight, checked: position === "right", onSelect: () => void ipc.setDockPosition("right") },
-        ],
-      },
+      { id: "appearance", label: t("menu.appearance"), icon: Palette, panel: { width: 270, content: <AppearancePanel /> } },
       {
         id: "language",
         label: t("menu.language"),
@@ -621,7 +590,7 @@ export function DockContainer() {
           onSelect: () => void patchSettings((s) => ({ ...s, language: l.id })),
         })),
       },
-      { id: "automations", label: t("menu.automations"), icon: Zap, onSelect: () => openSettings("automations") },
+      { id: "automations", label: t("menu.automations"), icon: Zap, separatorBefore: true, onSelect: () => openSettings("automations") },
       { id: "settings", label: t("menu.settings"), icon: SettingsIcon, onSelect: () => openSettings("general") },
       // The snapshot is taken now, before Settings opens over the dock's state.
       { id: "report", label: t("report.title"), icon: Bug, onSelect: () => void ipc.openBugReport() },
