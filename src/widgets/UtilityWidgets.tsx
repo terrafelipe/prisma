@@ -461,7 +461,7 @@ export function ClockWidget({ span, instance, preview }: WidgetProps) {
       <WidgetCard span={span} cardRef={ref} padded={false} title={formatDateTime(now)}>
         <button
           type="button"
-          className="lb-focus flex h-full w-full flex-col items-center justify-center border-none bg-transparent px-2.5 leading-tight"
+          className="lb-focus flex h-full w-full flex-col items-center justify-center gap-0.5 border-none bg-transparent px-2.5 leading-none"
           aria-haspopup="dialog"
           aria-expanded={open}
           onClick={() => !preview && setOpen((o) => !o)}

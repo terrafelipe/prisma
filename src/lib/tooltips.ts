@@ -13,8 +13,12 @@ function moveTitle(el: Element): void {
   el.removeAttribute("title");
   if (!title) return el.removeAttribute("data-tip");
   el.setAttribute("data-tip", title);
-  if (!el.hasAttribute("aria-label") && !el.textContent?.trim()) el.setAttribute("aria-label", title);
-  else if (el.getAttribute("aria-label") !== title) el.setAttribute("aria-description", title);
+  // A name taken from an earlier title follows the title (it was set before the language or data loaded).
+  const ownLabel = el.hasAttribute("data-tip-label");
+  if (ownLabel || (!el.hasAttribute("aria-label") && !el.textContent?.trim())) {
+    el.setAttribute("aria-label", title);
+    el.setAttribute("data-tip-label", "");
+  } else if (el.getAttribute("aria-label") !== title) el.setAttribute("aria-description", title);
 }
 
 export function installTooltips(): () => void {

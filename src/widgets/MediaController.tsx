@@ -467,7 +467,7 @@ export function MediaController({ span }: WidgetProps) {
     </div>
   );
   const meta = (
-    <div className="min-w-0 flex-1 leading-tight">
+    <div className="min-w-0 flex-1 leading-[1.15]">
       <div className="truncate font-semibold">{media.title}</div>
       <div className="flex min-w-0 items-center gap-1" style={{ fontSize: "var(--lb-small)" }}>
         <span className="truncate lb-muted">{secondLine}</span>
@@ -513,7 +513,7 @@ export function MediaController({ span }: WidgetProps) {
   if (media.thumbnail) {
     return (
       <>
-      <WidgetCard span={span} title={title} onWheel={onWheel} onClick={toggle} cardRef={cardRef} padded={false} className="lb-media-cover cursor-pointer ps-3 pe-2">
+      <WidgetCard span={span} title={title} onWheel={onWheel} onClick={toggle} expanded={toggle ? open : undefined} alert={error ? "warn" : null} cardRef={cardRef} padded={false} className="lb-media-cover cursor-pointer ps-3 pe-2">
         <CoverArt src={media.thumbnail} />
         <div aria-hidden className="lb-cover-scrim" />
         {artOpensLiner && (
@@ -542,7 +542,7 @@ export function MediaController({ span }: WidgetProps) {
 
   return (
     <>
-    <WidgetCard span={span} title={title} onWheel={onWheel} onClick={toggle} cardRef={cardRef} padded={false} className="cursor-pointer ps-1 pe-2">
+    <WidgetCard span={span} title={title} onWheel={onWheel} onClick={toggle} expanded={toggle ? open : undefined} alert={error ? "warn" : null} cardRef={cardRef} padded={false} className="cursor-pointer ps-1 pe-2">
       <div className={`flex h-full w-full items-center gap-2${aboveSeek}`}>
         {art}
         {meta}

@@ -92,7 +92,7 @@ export function UsbEjectWidget({ instance, preview }: WidgetProps) {
         title={count ? t("usb.count", { n: count }) : t("usb.none")}
         className="lb-card lb-focus relative flex shrink-0 cursor-pointer items-center justify-center"
         data-fit="icon"
-        style={{ height: "calc(var(--lb-height) - 2 * var(--lb-padding))" }}
+        style={{ height: "var(--lb-tile-h)" }}
         onClick={() => !preview && setOpen((o) => !o)}
         onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && !preview && setOpen((o) => !o)}
       >

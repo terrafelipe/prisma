@@ -569,6 +569,7 @@ export function DockContainer() {
         label: t("menu.removeWidget", { name }),
         icon: Trash2,
         danger: true,
+        confirm: t("menu.confirm"),
         onSelect: () => persist(layout.filter((l) => l.instanceId !== inst.instanceId)),
       });
     }
@@ -624,7 +625,7 @@ export function DockContainer() {
       { id: "settings", label: t("menu.settings"), icon: SettingsIcon, onSelect: () => openSettings("general") },
       // The snapshot is taken now, before Settings opens over the dock's state.
       { id: "report", label: t("report.title"), icon: Bug, onSelect: () => void ipc.openBugReport() },
-      { id: "quit", label: t("menu.quit"), icon: Power, danger: true, separatorBefore: true, onSelect: () => void ipc.restoreTaskbarAndQuit() },
+      { id: "quit", label: t("menu.quit"), icon: Power, danger: true, separatorBefore: true, confirm: t("menu.confirm"), onSelect: () => void ipc.restoreTaskbarAndQuit() },
     );
     return items;
   };

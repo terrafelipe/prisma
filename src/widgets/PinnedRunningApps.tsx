@@ -407,6 +407,11 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
   // JSON of the last list shown: kept across re-runs of the polling effect (each reveal re-runs it).
   const shownKey = useRef("");
   const [error, setError] = useState<string | null>(null);
+  // A failed click on an app is shown at once, not only in the strip's tooltip.
+  const onAppError = useCallback((message: string) => {
+    setError(message);
+    void ipc.pushToast({ id: `app-error-${Date.now()}`, kind: "system", title: message }).catch(() => undefined);
+  }, []);
   const [hover, setHover] = useState<{ id: string; rect: DOMRect } | null>(null);
   const hoverRef = useRef(hover);
   hoverRef.current = hover;
@@ -668,7 +673,7 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
     <div className={`flex shrink-0 items-center ${vertical ? "w-full flex-col" : "h-full"}`} title={error ?? undefined}>
       <div ref={stripRef} data-mag-group="apps" className={`flex items-center gap-[2px] ${vertical ? "w-full flex-col" : "h-full"}`}>
         {shown.map((app, i) => (
-          <AppButton key={app.id} app={app} onError={setError} onHoverStart={hoverStart} onHoverEnd={scheduleClose} onDismissPreview={dismissPreview} onChanged={reload} dropTarget={dropId === app.id} dropCount={drops[app.id] ?? 0} drag={handlers} dragStyle={dragStyle(i, app.id)} />
+          <AppButton key={app.id} app={app} onError={onAppError}onHoverStart={hoverStart} onHoverEnd={scheduleClose} onDismissPreview={dismissPreview} onChanged={reload} dropTarget={dropId === app.id} dropCount={drops[app.id] ?? 0} drag={handlers} dragStyle={dragStyle(i, app.id)} />
         ))}
         {apps.length === 0 && <div className="whitespace-nowrap px-2 lb-muted">{t("apps.none")}</div>}
       </div>

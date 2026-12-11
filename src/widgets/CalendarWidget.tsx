@@ -200,7 +200,7 @@ export function MonthCalendar(props: { events: CalendarEvent[]; configured: bool
       {/* ------------------------------------------------ month grid */}
       <div className={`flex ${compact ? "w-full" : "w-[292px]"} shrink-0 flex-col gap-2`}>
         <div className="flex items-center gap-2 px-0.5">
-          <div className="min-w-0 flex-1 truncate text-[14px] font-bold capitalize" aria-live="polite">
+          <div className="min-w-0 flex-1 truncate text-[14px] font-bold first-letter:uppercase" aria-live="polite">
             {formatMonthYear(month)}
           </div>
           <span className="flex shrink-0 items-center gap-1 text-[10.5px] lb-muted">

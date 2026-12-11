@@ -4,8 +4,8 @@
 // pinned under the glass: the track's edge and label visibly bend through it. Specular rim, red / cyan
 // rim dispersion and the glyph sit on top. Styles: `.lgt*` in index.css.
 //
-// OFF: silver glass track, clear lens on the left, label on the right.
-// ON: deep tinted track with an accent underglow, smoked lens on the right, label on the left.
+// OFF: quiet recessed track, lens on the left, label on the right.
+// ON: accent track with an accent underglow, lens on the right, label on the left.
 
 import type { CSSProperties, ReactNode } from "react";
 import { useI18n } from "../i18n";

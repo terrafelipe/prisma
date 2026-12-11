@@ -147,7 +147,7 @@ export function MediaFrameWidget({ instance, preview }: WidgetProps) {
   };
 
   const ratio = liveRatio ?? config.ratio ?? (config.shape === "banner" ? 5 / 2 : config.shape === "wide" ? 16 / 9 : 1);
-  const side = `calc((var(--lb-height) - 2 * var(--lb-padding)) * ${ratio})`;
+  const side = `calc(var(--lb-tile-h) * ${ratio})`;
 
   /** Right-edge handle: the tile follows the pointer (1:1 .. 12:1), saved on release. */
   const startResize = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -192,7 +192,7 @@ export function MediaFrameWidget({ instance, preview }: WidgetProps) {
         aria-label={t("widget.media-frame.name")}
         title={t("widget.media-frame.name")}
         className="lb-card lb-frame lb-focus relative flex shrink-0 cursor-pointer items-center justify-center overflow-hidden"
-        style={{ width: side, height: "calc(var(--lb-height) - 2 * var(--lb-padding))", ["--frame-ratio" as string]: ratio }}
+        style={{ width: side, height: "var(--lb-tile-h)", ["--frame-ratio" as string]: ratio }}
         onClick={() => !preview && setOpen((o) => !o)}
         onPointerEnter={() => setHover(true)}
         onPointerLeave={() => setHover(false)}

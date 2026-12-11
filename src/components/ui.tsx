@@ -14,7 +14,7 @@ import type { ProviderId, Span } from "../types/prisma";
 
 export function spanCss(span: Span): CSSProperties {
   const units = span === "1x1" ? 1 : span === "2x1" ? 2 : span === "3x1" ? 3 : 0;
-  const height = "calc(var(--lb-height) - 2 * var(--lb-padding))";
+  const height = "var(--lb-tile-h)";
   if (!units) return { height };
   return { width: `calc(var(--lb-unit) * ${units} + var(--lb-gap) * ${units - 1})`, height };
 }
@@ -44,8 +44,10 @@ export function WidgetCard(props: {
   alert?: "warn" | "critical" | null;
   /** 1x1 only: the capsule hugs its content (`icon` = 4px 7px, `value` = icon + value, 4px 8px) instead of a full unit. */
   fit?: "icon" | "value";
+  /** The card opens a flyout: announced open / closed. */
+  expanded?: boolean;
 }) {
-  const { span, children, onClick, onWheel, className = "", title, cardRef, padded = true, alert } = props;
+  const { span, children, onClick, onWheel, className = "", title, cardRef, padded = true, alert, expanded } = props;
   const fit = span === "1x1" ? props.fit : undefined;
   return (
     <div
@@ -53,9 +55,22 @@ export function WidgetCard(props: {
       title={title}
       onClick={onClick}
       onWheel={onWheel}
+      role={onClick ? "button" : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      aria-haspopup={expanded === undefined ? undefined : "dialog"}
+      aria-expanded={expanded}
+      onKeyDown={
+        onClick &&
+        ((e) => {
+          // Keys on a control inside the card (media transport) stay with that control.
+          if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
+          e.preventDefault();
+          onClick();
+        })
+      }
       data-alert={alert ?? undefined}
       data-fit={fit}
-      className={`lb-card relative flex shrink-0 items-center overflow-hidden ${padded && !fit ? "px-2.5" : ""} ${className}`}
+      className={`lb-card relative flex shrink-0 items-center overflow-hidden ${onClick ? "lb-focus" : ""} ${padded && !fit ? "px-2.5" : ""} ${className}`}
       style={fit ? { height: spanCss(span).height } : spanCss(span)}
     >
       {children}
@@ -378,7 +393,7 @@ export function Popover(props: {
         data-testid={closing ? undefined : testId}
         // Always set: dropping it after the flow would restart the CSS pop-in and flash the card.
         data-liquid=""
-        className={surface ? "lb-pop fixed z-50" : "lb-menu lb-pop fixed z-50 p-3"}
+        className={surface ? "lb-pop lb-thin-scroll fixed z-50" : "lb-menu lb-pop lb-thin-scroll fixed z-50 p-3"}
         style={{
           ...surface,
           ...style,

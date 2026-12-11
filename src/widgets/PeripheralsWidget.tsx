@@ -1,6 +1,5 @@
 // « Periféricos »: battery of the wireless mouse and headset, a ring and a number per device; the
 // flyout shows the state, a large bar, when it was read and a button to the maker's app.
-// Takes no room while no receiver is plugged in.
 
 import { ExternalLink, Headphones, Mouse, Zap } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -17,6 +16,7 @@ const SAMPLE: Peripheral[] = [
 const EASE = "700ms cubic-bezier(0.16, 1, 0.3, 1)";
 const R = 15;
 const CIRCLE = 2 * Math.PI * R;
+const RING = "calc(var(--lb-tile-h) - 6px)";
 
 function tone(p: Peripheral): string {
   if (p.charge === "asleep" || p.percent === null) return "var(--lb-faint)";
@@ -50,7 +50,7 @@ function useCountUp(target: number): number {
   return shown;
 }
 
-function DeviceIcon({ id, size }: { id: Peripheral["id"]; size: number }) {
+function DeviceIcon({ id, size }: { id: Peripheral["id"]; size: number | string }) {
   const Icon = id === "mouse" ? Mouse : Headphones;
   return <Icon size={size} strokeWidth={2.2} />;
 }
@@ -60,7 +60,8 @@ function Ring({ p }: { p: Peripheral }) {
   const color = tone(p);
   return (
     <div className="flex items-center gap-1.5">
-      <div className="relative grid h-[34px] w-[34px] place-items-center">
+      {/* Sized from the bar so the ring stays inside its capsule at every dock size. */}
+      <div className="relative grid place-items-center" style={{ width: RING, height: RING }}>
         <svg viewBox="0 0 34 34" className="absolute inset-0 -rotate-90" aria-hidden>
           <circle cx="17" cy="17" r={R} fill="none" stroke="var(--lb-track)" strokeWidth="2.75" />
           <circle
@@ -76,16 +77,16 @@ function Ring({ p }: { p: Peripheral }) {
             style={{ transition: `stroke-dashoffset ${EASE}, stroke ${EASE}` }}
           />
         </svg>
-        <span style={{ color: p.charge === "asleep" ? "var(--lb-faint)" : "var(--lb-text)" }}>
-          <DeviceIcon id={p.id} size={16} />
+        <span className="grid h-1/2 w-1/2 place-items-center" style={{ color: p.charge === "asleep" ? "var(--lb-faint)" : "var(--lb-text)" }}>
+          <DeviceIcon id={p.id} size="100%" />
         </span>
         {(p.charge === "charging" || p.charge === "full") && (
-          <span className="absolute -end-0.5 -top-0.5 grid h-3.5 w-3.5 place-items-center rounded-full" style={{ background: "var(--lb-green)" }}>
-            <Zap size={9} strokeWidth={3} fill="#fff" color="#fff" />
+          <span className="absolute -end-1 -top-0.5 grid h-3 w-3 place-items-center rounded-full" style={{ background: "var(--lb-green)" }}>
+            <Zap size={8} strokeWidth={3} fill="#fff" color="#fff" />
           </span>
         )}
       </div>
-      <span className="text-[13px] font-semibold tabular-nums" style={{ color: p.charge === "asleep" ? "var(--lb-faint)" : "var(--lb-text)" }}>
+      <span className="font-semibold tabular-nums" style={{ color: p.charge === "asleep" ? "var(--lb-faint)" : "var(--lb-text)" }}>
         {p.percent === null ? "–" : `${pct}%`}
       </span>
     </div>
@@ -139,9 +140,10 @@ export function PeripheralsWidget({ preview }: WidgetProps) {
   const [live] = usePolled(ipc.peripherals, 5000, !preview);
   const now = useNow(open ? 30000 : 0);
   const list = preview ? SAMPLE : (live ?? []);
-  if (list.length === 0) return null;
+  const empty = list.length === 0;
 
-  const tip = list.map((p) => `${p.name}: ${p.percent === null ? "–" : `${p.percent}%`}`).join(" · ");
+  const tip = empty ? t("peripherals.none") : list.map((p) => `${p.name}: ${p.percent === null ? "–" : `${p.percent}%`}`).join(" · ");
+  const toggle = () => !preview && !empty && setOpen((o) => !o);
   return (
     <>
       <div
@@ -149,15 +151,27 @@ export function PeripheralsWidget({ preview }: WidgetProps) {
         role="button"
         tabIndex={0}
         aria-label={t("widget.peripherals.name")}
+        aria-haspopup="dialog"
+        aria-expanded={open}
         title={tip}
-        className="lb-card lb-focus flex shrink-0 cursor-pointer items-center gap-3 px-2"
-        style={{ height: "calc(var(--lb-height) - 2 * var(--lb-padding))" }}
-        onClick={() => !preview && setOpen((o) => !o)}
-        onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && !preview && setOpen((o) => !o)}
+        className={`lb-card lb-focus flex shrink-0 items-center gap-3 px-2 ${empty ? "" : "cursor-pointer"}`}
+        style={{ height: "var(--lb-tile-h)" }}
+        onClick={toggle}
+        onKeyDown={(e) => {
+          if (e.key !== "Enter" && e.key !== " ") return;
+          e.preventDefault();
+          toggle();
+        }}
       >
-        {list.map((p) => (
-          <Ring key={p.id} p={p} />
-        ))}
+        {/* Held in place while no receiver answers yet, so the widgets beside it do not jump. */}
+        {empty ? (
+          <span className="flex items-center gap-1.5" style={{ color: "var(--lb-faint)" }}>
+            <Mouse size={16} strokeWidth={2.2} />
+            <Headphones size={16} strokeWidth={2.2} />
+          </span>
+        ) : (
+          list.map((p) => <Ring key={p.id} p={p} />)
+        )}
       </div>
       <Popover anchor={ref} open={open} onClose={() => setOpen(false)} width={320} testId="peripherals-flyout">
         <div className="mb-2 font-semibold">{t("widget.peripherals.name")}</div>

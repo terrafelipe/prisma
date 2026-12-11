@@ -830,7 +830,7 @@ export function WindowsButton() {
     background: ICON_TILE_BACKGROUND,
     borderColor: "transparent",
     boxShadow: "none",
-    borderRadius: "calc((var(--lb-height) - 2 * var(--lb-padding) - 2px) * 0.22)",
+    borderRadius: "calc(var(--lb-tile-h) * 0.22)",
   };
   // Width in square tiles, dragged from the button's end edge (live while dragging, saved on release).
   const [dragRatio, setDragRatio] = useState<number | null>(null);
@@ -890,7 +890,7 @@ export function WindowsButton() {
         data-testid="windows-button"
         data-no-drag
         className={`lb-winbtn lb-focus flex shrink-0 items-center justify-center${shown ? " overflow-hidden" : ""}`}
-        style={{ ...(ratio !== 1 ? { width: `calc((var(--lb-height) - 2 * var(--lb-padding) - 2px) * ${ratio})` } : null), ...(shown && !url ? iconTile : null) }}
+        style={{ ...(ratio !== 1 ? { width: `calc(var(--lb-tile-h) * ${ratio})` } : null), ...(shown && !url ? iconTile : null) }}
         title={t("sysmenu.button")}
         aria-label={t("sysmenu.button")}
         aria-haspopup="dialog"

@@ -18,6 +18,8 @@ export interface MenuItem {
   separatorBefore?: boolean;
   submenu?: MenuItem[];
   onSelect?: () => void;
+  /** Destructive item: the first click shows this label, the second one runs it. */
+  confirm?: string;
 }
 
 /** Menu width that fits its longest label (French labels run longer than English ones). */
@@ -30,6 +32,7 @@ function MenuList(props: { items: MenuItem[]; onClose: () => void; style: CSSPro
   const { items, onClose, style, listRef } = props;
   const [openSub, setOpenSub] = useState<string | null>(null);
   const [subStyle, setSubStyle] = useState<CSSProperties>({});
+  const [confirming, setConfirming] = useState<string | null>(null);
   const rowRefs = useRef(new Map<string, HTMLButtonElement>());
 
   const openSubmenu = (item: MenuItem) => {
@@ -80,6 +83,7 @@ function MenuList(props: { items: MenuItem[]; onClose: () => void; style: CSSPro
               }}
               onClick={() => {
                 if (item.submenu) return openSubmenu(item);
+                if (item.confirm && confirming !== item.id) return setConfirming(item.id);
                 noteAction(`menu ${safeId(item.id)}`);
                 item.onSelect?.();
                 onClose();
@@ -88,7 +92,7 @@ function MenuList(props: { items: MenuItem[]; onClose: () => void; style: CSSPro
               <span className="flex w-4 shrink-0 justify-center">
                 {item.checked ? <Check size={13} /> : item.icon ? <item.icon size={14} className="opacity-80" /> : null}
               </span>
-              <span className="flex-1 truncate" title={item.label}>{item.label}</span>
+              <span className="flex-1 truncate" title={item.label}>{confirming === item.id ? item.confirm : item.label}</span>
               {item.submenu && <ChevronRight size={13} className="rtl-flip opacity-60" />}
             </button>
           </div>
