@@ -639,6 +639,19 @@ export interface UsbDrive {
   totalBytes: number;
 }
 
+/** A wireless mouse or headset whose receiver is plugged in (`peripherals`). */
+export interface Peripheral {
+  id: "mouse" | "headset";
+  name: string;
+  /** Last level read, kept while the device sleeps. */
+  percent: number | null;
+  charge: "battery" | "charging" | "full" | "asleep";
+  /** Unix ms of the last level read. */
+  readAt: number | null;
+  /** The maker's app, when installed. */
+  app: string | null;
+}
+
 /** System monitor flyout snapshot (`system_details`). */
 export interface SystemDetails {
   cores: number[];

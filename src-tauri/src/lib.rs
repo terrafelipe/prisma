@@ -288,6 +288,7 @@ pub fn run() {
             commands::sun_times,
             commands::usb_drives,
             commands::usb_eject,
+            commands::peripherals,
             commands::media_frame_save,
             commands::media_frame_delete,
             commands::wifi_networks,
