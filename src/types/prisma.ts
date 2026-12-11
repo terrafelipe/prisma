@@ -260,6 +260,8 @@ export interface LayoutItem {
   instanceId: string;
   widgetId: string;
   span: Span;
+  /** Dragged width in units (lib/freeWidth); `span` then holds the layout shown at that width. */
+  width?: number;
 }
 
 export interface WidgetProps {

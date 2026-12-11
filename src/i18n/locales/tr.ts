@@ -374,6 +374,7 @@ export const tr: Dictionary = {
   "media.paused": "Duraklatıldı",
   "media.showLiner": "Liner'ı göster",
   "dock.showDesktop": "Masaüstünü göster",
+  "dock.resizeWidget": "Genişliği değiştirmek için sürükleyin · varsayılan boyut için çift tıklayın",
   "media.detach": "Masaüstüne ayır",
   "media.attach": "Dock'a geri koy",
   "media.openLiner": "Liner'ı aç",

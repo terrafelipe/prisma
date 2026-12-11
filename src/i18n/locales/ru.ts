@@ -374,6 +374,7 @@ export const ru: Dictionary = {
   "media.paused": "Пауза",
   "media.showLiner": "Показать Liner",
   "dock.showDesktop": "Показать рабочий стол",
+  "dock.resizeWidget": "Перетащите, чтобы изменить ширину · двойной щелчок — размер по умолчанию",
   "media.detach": "Открепить на рабочий стол",
   "media.attach": "Вернуть на док",
   "media.openLiner": "Открыть Liner",

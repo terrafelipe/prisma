@@ -374,6 +374,7 @@ export const ja: Dictionary = {
   "media.paused": "一時停止中",
   "media.showLiner": "Liner を表示",
   "dock.showDesktop": "デスクトップを表示",
+  "dock.resizeWidget": "ドラッグで幅を変更 · ダブルクリックで既定のサイズ",
   "media.detach": "デスクトップに切り離す",
   "media.attach": "ドックに戻す",
   "media.openLiner": "Liner を開く",

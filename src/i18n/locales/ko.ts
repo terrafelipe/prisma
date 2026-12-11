@@ -374,6 +374,7 @@ export const ko: Dictionary = {
   "media.paused": "일시 정지됨",
   "media.showLiner": "Liner 표시",
   "dock.showDesktop": "바탕 화면 보기",
+  "dock.resizeWidget": "끌어서 너비 변경 · 두 번 클릭하면 기본 크기",
   "media.detach": "바탕 화면으로 분리",
   "media.attach": "Dock에 다시 넣기",
   "media.openLiner": "Liner 열기",

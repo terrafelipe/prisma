@@ -374,6 +374,7 @@ export const ar: Dictionary = {
   "media.paused": "متوقف مؤقتًا",
   "media.showLiner": "إظهار Liner",
   "dock.showDesktop": "إظهار سطح المكتب",
+  "dock.resizeWidget": "اسحب لتغيير العرض · انقر مرتين للحجم الافتراضي",
   "media.detach": "فصل إلى سطح المكتب",
   "media.attach": "إعادة إلى الشريط",
   "media.openLiner": "فتح Liner",
