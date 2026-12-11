@@ -53,6 +53,7 @@ export const ko: Dictionary = {
   "peripherals.neverRead": "아직 읽지 않음",
   "peripherals.open": "{app} 열기",
   "size.auto": "자동",
+  "size.icon": "아이콘",
   "menu.appearance": "모양",
   "volume.panelTitle": "소리",
   "tray.title": "백그라운드",

@@ -3,7 +3,7 @@
 
 import { ExternalLink, Headphones, Mouse, Zap } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { PanelHeader, Popover } from "../components/ui";
+import { PanelHeader, Popover, spanCss } from "../components/ui";
 import { useI18n } from "../i18n";
 import { ipc } from "../lib/ipc";
 import { useNow, usePolled } from "../lib/hooks";
@@ -55,8 +55,8 @@ function DeviceIcon({ id, size }: { id: Peripheral["id"]; size: number | string 
   return <Icon size={size} strokeWidth={2.2} />;
 }
 
-/** `bare`: the 1x1 tile, ring only; the number stays in the tooltip and the flyout. */
-function Ring({ p, bare }: { p: Peripheral; bare?: boolean }) {
+/** `bare`: ring only, the number stays in the tooltip and the flyout; `named`: the device's name under it. */
+function Ring({ p, bare, named }: { p: Peripheral; bare?: boolean; named?: boolean }) {
   const pct = useCountUp(p.percent ?? 0);
   const color = tone(p);
   return (
@@ -88,8 +88,11 @@ function Ring({ p, bare }: { p: Peripheral; bare?: boolean }) {
         )}
       </div>
       {!bare && (
-        <span className="font-semibold tabular-nums" style={{ color: p.charge === "asleep" ? "var(--lb-faint)" : "var(--lb-text)" }}>
-          {p.percent === null ? "–" : `${pct}%`}
+        <span className="min-w-0 leading-tight">
+          <span className="block font-semibold tabular-nums" style={{ color: p.charge === "asleep" ? "var(--lb-faint)" : "var(--lb-text)" }}>
+            {p.percent === null ? "–" : `${pct}%`}
+          </span>
+          {named && <span className="block max-w-[72px] truncate lb-muted" style={{ fontSize: "var(--lb-small)" }}>{p.name}</span>}
         </span>
       )}
     </div>
@@ -136,7 +139,7 @@ function Row({ p, now }: { p: Peripheral; now: number }) {
 }
 
 export function PeripheralsWidget({ span, preview }: WidgetProps) {
-  const unit = span === "1x1";
+  const bare = span === "1x1" || span === "icon";
   const { t } = useI18n();
   const ref = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
@@ -144,6 +147,8 @@ export function PeripheralsWidget({ span, preview }: WidgetProps) {
   const now = useNow(open ? 30000 : 0);
   const list = preview ? SAMPLE : (live ?? []);
   const empty = list.length === 0;
+  // The icon tile has room for one ring: the device that needs charging first.
+  const shown = span === "icon" ? [...list].sort((a, b) => (a.percent ?? 101) - (b.percent ?? 101)).slice(0, 1) : list;
 
   const tip = empty ? t("peripherals.none") : list.map((p) => `${p.name}: ${p.percent === null ? "–" : `${p.percent}%`}`).join(" · ");
   const toggle = () => !preview && !empty && setOpen((o) => !o);
@@ -157,8 +162,8 @@ export function PeripheralsWidget({ span, preview }: WidgetProps) {
         aria-haspopup="dialog"
         aria-expanded={open}
         title={tip}
-        className={`lb-card lb-focus flex shrink-0 items-center px-2 ${unit ? "lb-unit-min gap-2" : "gap-3"} ${empty ? "" : "cursor-pointer"}`}
-        style={{ height: "var(--lb-tile-h)" }}
+        className={`lb-card lb-focus flex shrink-0 items-center ${span === "icon" ? "justify-center" : "px-2"} ${span === "1x1" ? "lb-unit-min" : ""} ${bare ? "gap-2" : "gap-3"} ${span === "2x1" || span === "3x1" ? "justify-center" : ""} ${empty ? "" : "cursor-pointer"}`}
+        style={span === "1x1" || span === "auto" ? { height: "var(--lb-tile-h)" } : spanCss(span)}
         onClick={toggle}
         onKeyDown={(e) => {
           if (e.key !== "Enter" && e.key !== " ") return;
@@ -170,10 +175,10 @@ export function PeripheralsWidget({ span, preview }: WidgetProps) {
         {empty ? (
           <span className="flex items-center gap-1.5" style={{ color: "var(--lb-faint)" }}>
             <Mouse size={16} strokeWidth={2.2} />
-            <Headphones size={16} strokeWidth={2.2} />
+            {span !== "icon" && <Headphones size={16} strokeWidth={2.2} />}
           </span>
         ) : (
-          list.map((p) => <Ring key={p.id} p={p} bare={unit} />)
+          shown.map((p) => <Ring key={p.id} p={p} bare={bare} named={span === "3x1"} />)
         )}
       </div>
       <Popover anchor={ref} open={open} onClose={() => setOpen(false)} width={320} testId="peripherals-flyout">

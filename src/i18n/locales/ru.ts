@@ -53,6 +53,7 @@ export const ru: Dictionary = {
   "peripherals.neverRead": "Ещё не прочитано",
   "peripherals.open": "Открыть {app}",
   "size.auto": "По размеру",
+  "size.icon": "Значок",
   "menu.appearance": "Внешний вид",
   "volume.panelTitle": "Звук",
   "tray.title": "В фоне",

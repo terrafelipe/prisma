@@ -93,10 +93,11 @@ import { UsbEjectWidget } from "./UsbEjectWidget";
 import { PeripheralsWidget } from "./PeripheralsWidget";
 import { DesktopsWidget, ShelfWidget } from "./WorkspaceWidgets";
 
-const S1: Span[] = ["1x1"];
 const S12: Span[] = ["1x1", "2x1"];
 const S123: Span[] = ["1x1", "2x1", "3x1"];
 const S23: Span[] = ["2x1", "3x1"];
+/** From a square icon tile to 3x1: every width the edge can be dragged to has its own layout. */
+const ALL: Span[] = ["icon", "1x1", "2x1", "3x1"];
 
 /** What each module reads or changes (Settings › Modules badges). Absent = local display only. */
 const NET: Capability[] = ["network:fetch", "account:token"];
@@ -143,7 +144,7 @@ const BASE_WIDGETS: Omit<WidgetDefinition, "capabilities">[] = [
   { id: "glm", name: "GLM", description: "Z.ai coding plan 5-hour & MCP quota", category: "AI", sizes: S123, defaultSize: "2x1", icon: Bot, keywords: ["zhipu", "z.ai", "quota"], providerId: "glm", component: GlmWidget },
 
   { id: "media-frame", name: "Image Frame", description: "Your GIF, WebP or picture in a glass frame, like an AIO cooler screen", category: "Media", sizes: ["auto"], defaultSize: "auto", icon: Images, keywords: ["gif", "image", "photo", "webp", "aio", "cadre", "picture", "loop"], component: MediaFrameWidget },
-  { id: "media", name: "Now Playing", description: "Album art and playback controls for any app", category: "Media", sizes: S123, defaultSize: "2x1", icon: Music, keywords: ["music", "spotify", "smtc", "player"], component: MediaController },
+  { id: "media", name: "Now Playing", description: "Album art and playback controls for any app", category: "Media", sizes: ALL, defaultSize: "2x1", icon: Music, keywords: ["music", "spotify", "smtc", "player"], component: MediaController },
 
   { id: "screen-time", name: "Screen Time", description: "Foreground time today with hourly bars", category: "Productivity", sizes: S123, defaultSize: "2x1", icon: Hourglass, keywords: ["usage", "focus", "apps", "domains"], component: ScreenTimeWidget },
   { id: "calendar", name: "Calendar", description: "Next event and live countdown from ICS feeds", category: "Productivity", sizes: S123, defaultSize: "2x1", icon: CalendarDays, keywords: ["agenda", "ics", "meetings", "google", "outlook"], providerId: "calendar", component: CalendarWidget },
@@ -168,25 +169,25 @@ const BASE_WIDGETS: Omit<WidgetDefinition, "capabilities">[] = [
   { id: "leetcode", name: "LeetCode", description: "Problems solved and daily streak", category: "Developer", sizes: S12, defaultSize: "2x1", icon: Code, keywords: ["algorithms", "streak"], providerId: "leetcode", component: LeetcodeWidget },
   { id: "api-counter", name: "API Counter", description: "Any JSON endpoint metric", category: "Developer", sizes: S12, defaultSize: "1x1", icon: Activity, keywords: ["webhook", "metric", "json"], providerId: "api_counter", component: ApiCounterWidget },
 
-  { id: "quick-toggles", name: "Quick Toggles", description: "Wi-Fi, Bluetooth, Hotspot and Focus", category: "System", sizes: S23, defaultSize: "2x1", icon: ToggleRight, keywords: ["wifi", "bluetooth", "hotspot", "dnd", "radio"], component: QuickTogglesWidget },
-  { id: "cpu", name: "CPU", description: "Processor load sparkline", category: "System", sizes: S123, defaultSize: "1x1", icon: Cpu, keywords: ["processor", "load"], component: CpuWidget },
-  { id: "ram", name: "Memory", description: "RAM in use", category: "System", sizes: S123, defaultSize: "1x1", icon: MemoryStick, keywords: ["ram", "memory"], component: RamWidget },
-  { id: "mic", name: "Microphone", description: "Mute switch, live level and which app is listening", category: "System", sizes: S1, defaultSize: "1x1", icon: Mic, keywords: ["microphone", "micro", "mute", "sourdine", "couper", "call", "appel"], component: MicrophoneWidget },
-  { id: "top-cpu", name: "Top CPU", description: "The apps using the most processor right now", category: "System", sizes: S23, defaultSize: "2x1", icon: ListOrdered, keywords: ["processes", "processus", "task manager", "gestionnaire"], component: TopCpuWidget },
-  { id: "top-ram", name: "Top RAM", description: "The apps using the most memory right now", category: "System", sizes: S23, defaultSize: "2x1", icon: ListOrdered, keywords: ["processes", "processus", "memory", "mémoire"], component: TopRamWidget },
-  { id: "gpu", name: "GPU", description: "Graphics load and video memory", category: "System", sizes: S123, defaultSize: "1x1", icon: Gpu, keywords: ["graphics", "vram", "video", "carte graphique"], component: GpuWidget },
-  { id: "cpu-temp", name: "CPU Temp", description: "Thermal zone temperature", category: "System", sizes: S123, defaultSize: "1x1", icon: Thermometer, keywords: ["temperature", "thermal"], component: TempWidget },
-  { id: "network", name: "Network", description: "Upload and download throughput", category: "System", sizes: S123, defaultSize: "2x1", icon: Network, keywords: ["bandwidth", "speed", "internet"], component: NetworkWidget },
-  { id: "battery", name: "Battery", description: "Charge level and charging state", category: "System", sizes: S12, defaultSize: "1x1", icon: BatteryFull, keywords: ["power", "charge"], component: BatteryWidget },
-  { id: "storage", name: "Free Storage", description: "Free space on the system drive", category: "System", sizes: S12, defaultSize: "1x1", icon: HardDrive, keywords: ["disk", "space", "drive"], component: StorageWidget },
-  { id: "hidden-tray", name: "Hidden Icons", description: "The ^ chevron: background tray apps (Riot, Discord, AMD…) in a popup", category: "System", sizes: ["auto", "1x1"], defaultSize: "auto", icon: ChevronUp, keywords: ["tray", "notification area", "systray", "background", "icônes cachées", "zone de notification", "riot", "discord"], component: HiddenTrayButton },
-  { id: "usb", name: "USB Eject", description: "Removable and external drives with one-click safe removal", category: "System", sizes: ["auto", "1x1"], defaultSize: "auto", icon: Usb, keywords: ["usb", "eject", "éjecter", "clé", "drive", "safely remove", "retirer"], component: UsbEjectWidget },
-  { id: "peripherals", name: "Peripherals", description: "Battery of the wireless mouse and headset", category: "System", sizes: ["auto", "1x1"], defaultSize: "auto", icon: Headphones, keywords: ["battery", "mouse", "headset", "bateria", "periféricos", "rapoo", "mchose", "wireless"], component: PeripheralsWidget },
-  { id: "brightness", name: "Brightness", description: "Screen brightness: laptop panel and DDC/CI monitors", category: "System", sizes: S12, defaultSize: "1x1", icon: SunMedium, keywords: ["luminosité", "écran", "display", "monitor", "ddc", "backlight"], component: BrightnessWidget },
-  { id: "volume", name: "Quick Settings", description: "Wi-Fi, Bluetooth, volume and output device, like Windows", category: "System", sizes: S12, defaultSize: "1x1", icon: Volume2, keywords: ["sound", "audio", "speaker", "mute", "son", "haut-parleur", "sourdine", "wifi", "internet", "bluetooth", "quick settings", "volume", "som"], component: VolumeWidget },
-  { id: "keyboard", name: "Keyboard Layout", description: "Active input language (ENG / FRA)", category: "System", sizes: S1, defaultSize: "1x1", icon: Keyboard, keywords: ["language", "input", "ime"], component: KeyboardLayoutWidget },
+  { id: "quick-toggles", name: "Quick Toggles", description: "Wi-Fi, Bluetooth, Hotspot and Focus", category: "System", sizes: ALL, defaultSize: "2x1", icon: ToggleRight, keywords: ["wifi", "bluetooth", "hotspot", "dnd", "radio"], component: QuickTogglesWidget },
+  { id: "cpu", name: "CPU", description: "Processor load sparkline", category: "System", sizes: ALL, defaultSize: "1x1", icon: Cpu, keywords: ["processor", "load"], component: CpuWidget },
+  { id: "ram", name: "Memory", description: "RAM in use", category: "System", sizes: ALL, defaultSize: "1x1", icon: MemoryStick, keywords: ["ram", "memory"], component: RamWidget },
+  { id: "mic", name: "Microphone", description: "Mute switch, live level and which app is listening", category: "System", sizes: ALL, defaultSize: "1x1", icon: Mic, keywords: ["microphone", "micro", "mute", "sourdine", "couper", "call", "appel"], component: MicrophoneWidget },
+  { id: "top-cpu", name: "Top CPU", description: "The apps using the most processor right now", category: "System", sizes: ALL, defaultSize: "2x1", icon: ListOrdered, keywords: ["processes", "processus", "task manager", "gestionnaire"], component: TopCpuWidget },
+  { id: "top-ram", name: "Top RAM", description: "The apps using the most memory right now", category: "System", sizes: ALL, defaultSize: "2x1", icon: ListOrdered, keywords: ["processes", "processus", "memory", "mémoire"], component: TopRamWidget },
+  { id: "gpu", name: "GPU", description: "Graphics load and video memory", category: "System", sizes: ALL, defaultSize: "1x1", icon: Gpu, keywords: ["graphics", "vram", "video", "carte graphique"], component: GpuWidget },
+  { id: "cpu-temp", name: "CPU Temp", description: "Thermal zone temperature", category: "System", sizes: ALL, defaultSize: "1x1", icon: Thermometer, keywords: ["temperature", "thermal"], component: TempWidget },
+  { id: "network", name: "Network", description: "Upload and download throughput", category: "System", sizes: ALL, defaultSize: "2x1", icon: Network, keywords: ["bandwidth", "speed", "internet"], component: NetworkWidget },
+  { id: "battery", name: "Battery", description: "Charge level and charging state", category: "System", sizes: ALL, defaultSize: "1x1", icon: BatteryFull, keywords: ["power", "charge"], component: BatteryWidget },
+  { id: "storage", name: "Free Storage", description: "Free space on the system drive", category: "System", sizes: ALL, defaultSize: "1x1", icon: HardDrive, keywords: ["disk", "space", "drive"], component: StorageWidget },
+  { id: "hidden-tray", name: "Hidden Icons", description: "The ^ chevron: background tray apps (Riot, Discord, AMD…) in a popup", category: "System", sizes: ALL, defaultSize: "icon", icon: ChevronUp, keywords: ["tray", "notification area", "systray", "background", "icônes cachées", "zone de notification", "riot", "discord"], component: HiddenTrayButton },
+  { id: "usb", name: "USB Eject", description: "Removable and external drives with one-click safe removal", category: "System", sizes: ALL, defaultSize: "icon", icon: Usb, keywords: ["usb", "eject", "éjecter", "clé", "drive", "safely remove", "retirer"], component: UsbEjectWidget },
+  { id: "peripherals", name: "Peripherals", description: "Battery of the wireless mouse and headset", category: "System", sizes: ["auto", ...ALL], defaultSize: "auto", icon: Headphones, keywords: ["battery", "mouse", "headset", "bateria", "periféricos", "rapoo", "mchose", "wireless"], component: PeripheralsWidget },
+  { id: "brightness", name: "Brightness", description: "Screen brightness: laptop panel and DDC/CI monitors", category: "System", sizes: ALL, defaultSize: "1x1", icon: SunMedium, keywords: ["luminosité", "écran", "display", "monitor", "ddc", "backlight"], component: BrightnessWidget },
+  { id: "volume", name: "Quick Settings", description: "Wi-Fi, Bluetooth, volume and output device, like Windows", category: "System", sizes: ALL, defaultSize: "1x1", icon: Volume2, keywords: ["sound", "audio", "speaker", "mute", "son", "haut-parleur", "sourdine", "wifi", "internet", "bluetooth", "quick settings", "volume", "som"], component: VolumeWidget },
+  { id: "keyboard", name: "Keyboard Layout", description: "Active input language (ENG / FRA)", category: "System", sizes: ALL, defaultSize: "1x1", icon: Keyboard, keywords: ["language", "input", "ime"], component: KeyboardLayoutWidget },
 
-  { id: "clock", name: "Clock", description: "Local time and date", category: "Utilities", sizes: S12, defaultSize: "1x1", icon: Clock, keywords: ["time", "date"], component: ClockWidget },
+  { id: "clock", name: "Clock", description: "Local time and date", category: "Utilities", sizes: ALL, defaultSize: "1x1", icon: Clock, keywords: ["time", "date"], component: ClockWidget },
   { id: "search", name: "Search", description: "Search and launch installed apps, or open a URL", category: "Utilities", sizes: S123, defaultSize: "2x1", icon: Search, keywords: ["launcher", "start", "find"], component: SearchWidget },
   { id: "world-clocks", name: "World Clocks", description: "NYC, LDN, TYO analog + digital", category: "Utilities", sizes: S123, defaultSize: "3x1", icon: Globe, keywords: ["time zones", "clocks"], component: WorldClocksWidget },
   { id: "weather", name: "Weather", description: "Conditions, hourly and 7-day forecast (Open-Meteo)", category: "Utilities", sizes: S123, defaultSize: "2x1", icon: CloudSun, keywords: ["forecast", "temperature", "météo", "prévisions"], providerId: "weather", component: WeatherWidget },

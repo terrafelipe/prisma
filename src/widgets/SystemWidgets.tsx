@@ -135,6 +135,7 @@ export function QuickTogglesWidget({ span }: WidgetProps) {
   const radio = (key: "wifi" | "bluetooth") => ({ on: state(key), busy: busy === key, onToggle: () => void toggle(key) });
 
   const showLabel = span === "3x1";
+  const count = span === "icon" ? 1 : span === "1x1" ? 2 : 4;
   // Network pill: icon + tooltip follow the active connection; the click opens the Wi-Fi list.
   const networkType = last?.networkType ?? "wifi";
   const adapter = last?.networkAdapter ?? null;
@@ -146,8 +147,10 @@ export function QuickTogglesWidget({ span }: WidgetProps) {
         : { icon: Wifi, label: t("toggle.wifi"), title: adapter ? t("network.wifi", { name: adapter }) : undefined };
   return (
     <>
-    <WidgetCard span={span} cardRef={cardRef} padded={false} className="gap-1 p-1">
+    <WidgetCard span={span} cardRef={cardRef} padded={false} className={`gap-1 ${span === "icon" ? "p-[3px]" : "p-1"}`}>
+      {[
       <TogglePill
+        key="network"
         icon={network.icon}
         label={network.label}
         title={network.title}
@@ -156,17 +159,19 @@ export function QuickTogglesWidget({ span }: WidgetProps) {
         onClick={() => show("wifi")}
         showLabel={showLabel}
         expanded={open && panel === "wifi"}
-      />
-      <TogglePill icon={Bluetooth} label={t("toggle.bluetooth")} on={state("bluetooth")} busy={busy === "bluetooth"} onClick={() => show("bluetooth")} showLabel={showLabel} expanded={open && panel === "bluetooth"} />
-      <TogglePill icon={RadioTower} label={t("toggle.hotspot")} on={state("hotspot")} busy={busy === "hotspot"} onClick={() => void toggle("hotspot")} showLabel={showLabel} />
+      />,
+      <TogglePill key="bluetooth" icon={Bluetooth} label={t("toggle.bluetooth")} on={state("bluetooth")} busy={busy === "bluetooth"} onClick={() => show("bluetooth")} showLabel={showLabel} expanded={open && panel === "bluetooth"} />,
+      <TogglePill key="hotspot" icon={RadioTower} label={t("toggle.hotspot")} on={state("hotspot")} busy={busy === "hotspot"} onClick={() => void toggle("hotspot")} showLabel={showLabel} />,
       <TogglePill
+        key="dnd"
         icon={Moon}
         label={t("sysmenu.dnd")}
         on={settings?.doNotDisturb ?? false}
         busy={false}
         showLabel={showLabel}
         onClick={() => !preview && void patchSettings((s) => ({ ...s, doNotDisturb: !s.doNotDisturb }))}
-      />
+      />,
+      ].slice(0, count)}
     </WidgetCard>
     <Popover anchor={cardRef} open={open} onClose={() => setOpen(false)} width={320} testId="radio-flyout">
       {panel === "wifi" ? (
@@ -460,6 +465,18 @@ function HardwareMetricWidget(props: WidgetProps & { metric: keyof typeof METRIC
     </Popover>
   );
 
+  const iconColor = last?.networkType === "disconnected" && network ? "var(--lb-red)" : spec.color;
+  if (span === "icon") {
+    return (
+      <>
+      <WidgetCard span={span} cardRef={cardRef} onClick={toggle} expanded={toggle ? open : undefined} className={toggle ? "cursor-pointer" : ""} title={network ? `${label} · ${network.text}` : label}>
+        <Icon size={17} className="shrink-0" style={{ color: iconColor }} />
+      </WidgetCard>
+      {flyout}
+      </>
+    );
+  }
+
   if (metric === "storage" && last) {
     const usedPct = last.diskTotalGb > 0 ? 100 - (last.diskFreeGb / last.diskTotalGb) * 100 : 0;
     return (
@@ -468,7 +485,9 @@ function HardwareMetricWidget(props: WidgetProps & { metric: keyof typeof METRIC
         <div className="flex w-full min-w-0 items-center gap-2">
           <Icon size={16} className="shrink-0" style={{ color: spec.color }} />
           <div className="min-w-0 flex-1 leading-tight">
-            <div className="truncate font-semibold tabular-nums">{spec.format(last, t)}</div>
+            <div className="truncate font-semibold tabular-nums">
+              {span === "3x1" ? t("storage.freeOf", { free: formatGb(last.diskFreeGb), total: formatGb(last.diskTotalGb) }) : spec.format(last, t)}
+            </div>
             <div className="mt-1 h-[4px] w-full overflow-hidden rounded-full" style={{ background: "var(--lb-track)" }}>
               <div className="h-full rounded-full" style={{ width: `${usedPct}%`, background: usedPct > 90 ? "var(--lb-red)" : spec.color }} />
             </div>
@@ -484,7 +503,7 @@ function HardwareMetricWidget(props: WidgetProps & { metric: keyof typeof METRIC
     <>
     <WidgetCard span={span} cardRef={cardRef} onClick={toggle} expanded={toggle ? open : undefined} className={toggle ? "cursor-pointer" : ""} title={network ? `${label} · ${network.text}` : label} fit="value">
       <div className={`flex min-w-0 items-center gap-2 ${span === "1x1" ? "" : "w-full"}`}>
-        <Icon size={16} className="shrink-0" style={{ color: last?.networkType === "disconnected" && network ? "var(--lb-red)" : spec.color }} />
+        <Icon size={16} className="shrink-0" style={{ color: iconColor }} />
         <div className="min-w-0 leading-tight">
           <div className="truncate font-semibold tabular-nums">
             {span === "1x1" ? <StableValue widest={spec.format(WIDEST, t)}>{last ? spec.format(last, t) : "–"}</StableValue> : last ? spec.format(last, t) : "–"}
@@ -563,9 +582,16 @@ function TopAppsWidget({ span, kind }: WidgetProps & { kind: "cpu" | "ram" }) {
   return (
     <>
       <WidgetCard span={span} cardRef={cardRef} title={rows.map((r) => `${r.name} ${r.value}`).join(" · ") || label} onClick={preview ? undefined : () => setOpen((o) => !o)} className="cursor-pointer">
-        <div className="flex w-full min-w-0 items-center gap-2">
+        <div className={`flex w-full min-w-0 items-center gap-2 ${span === "icon" ? "justify-center" : ""}`}>
           <Icon size={16} strokeWidth={2.2} className="shrink-0" style={{ color }} />
-          {shown.length === 0 ? (
+          {span === "icon" ? null : span === "1x1" ? (
+            shown[0] && (
+              <div className="min-w-0 flex-1 leading-tight">
+                <div className="truncate font-semibold tabular-nums">{shown[0].value}</div>
+                <div className="truncate lb-muted" style={{ fontSize: "var(--lb-small)" }}>{shown[0].name}</div>
+              </div>
+            )
+          ) : shown.length === 0 ? (
             <span className="truncate lb-muted" style={{ fontSize: "var(--lb-small)" }}>{top ? label : t("common.loading")}</span>
           ) : (
             <div className="flex min-w-0 flex-1 flex-col leading-tight">
@@ -606,11 +632,14 @@ export function KeyboardLayoutWidget({ span }: WidgetProps) {
   const [layouts, setLayouts] = useState<KeyboardLayoutEntry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const layout = history[history.length - 1]?.keyboardLayout ?? "–";
+  const wide = span === "2x1" || span === "3x1";
+  // The wide tile names the active layout, so the list is read again whenever the code changes.
   useEffect(() => {
-    if (!open) return;
+    if (!open && !wide) return;
     setError(null);
     ipc.keyboardLayouts().then(setLayouts).catch((e) => setError(errorMessage(e)));
-  }, [open]);
+  }, [open, wide, layout]);
+  const activeName = layouts?.find((l) => l.active)?.name;
   const pick = (l: KeyboardLayoutEntry) => {
     if (l.active) return setOpen(false);
     ipc
@@ -621,9 +650,10 @@ export function KeyboardLayoutWidget({ span }: WidgetProps) {
   return (
     <>
       <WidgetCard span={span} cardRef={cardRef} title={t("widget.keyboard.name")} onClick={() => !preview && setOpen((o) => !o)} className="cursor-pointer">
-        <div className="flex w-full items-center justify-center gap-1.5">
-          <Keyboard size={15} className="lb-muted" />
-          <span className="font-semibold tracking-wide">{layout}</span>
+        <div className={`flex w-full min-w-0 items-center gap-1.5 ${wide ? "" : "justify-center"}`}>
+          {span !== "icon" && <Keyboard size={15} className="shrink-0 lb-muted" />}
+          <span className="shrink-0 font-semibold tracking-wide">{layout}</span>
+          {wide && activeName && <span className="min-w-0 truncate lb-muted">{activeName}</span>}
         </div>
       </WidgetCard>
       <Popover anchor={cardRef} open={open} onClose={() => setOpen(false)} width={280} testId="keyboard-flyout">

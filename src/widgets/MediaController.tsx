@@ -358,6 +358,9 @@ export function MediaController({ span }: WidgetProps) {
   const media = useMedia();
   const preview = usePreview();
   const { t } = useI18n();
+  // 1x1 and the icon tile drop the title and skip buttons; the icon tile also drops the artwork chip.
+  const small = span === "1x1" || span === "icon";
+  const pad = span === "icon" ? "justify-center" : "ps-1 pe-2";
   const [error, setError] = useState<string | null>(null);
   const { onWheel, badge } = useSourceVolume(media, setError);
   const playing = media.status === "Playing";
@@ -421,17 +424,19 @@ export function MediaController({ span }: WidgetProps) {
 
   if (idle) {
     return (
-      <WidgetCard span={span} padded={false} className="ps-1 pe-2">
-        <div className="flex h-full w-full items-center gap-2">
+      <WidgetCard span={span} padded={false} className={pad}>
+        <div className={`flex h-full w-full items-center gap-2 ${span === "icon" ? "justify-center" : ""}`}>
           {art}
+          {span !== "icon" && (
           <div className="min-w-0 flex-1 leading-tight">
             <div className="truncate font-semibold">{t("media.notPlaying")}</div>
-            {span !== "1x1" && (
+            {!small && (
               <div className="truncate lb-muted" style={{ fontSize: "var(--lb-small)" }}>
                 {t("media.hint")}
               </div>
             )}
           </div>
+          )}
         </div>
       </WidgetCard>
     );
@@ -440,7 +445,7 @@ export function MediaController({ span }: WidgetProps) {
   const playButton = (
     <button
       className="lb-icon-btn pointer-events-auto shrink-0"
-      style={{ width: 28, height: 28, background: "var(--lb-accent)", color: "#fff" }}
+      style={{ width: "min(28px, calc(var(--lb-tile-h) - 8px))", height: "min(28px, calc(var(--lb-tile-h) - 8px))", background: "var(--lb-accent)", color: "#fff" }}
       onClick={(e) => {
         e.stopPropagation();
         run("toggle");
@@ -456,7 +461,7 @@ export function MediaController({ span }: WidgetProps) {
   // Transport keeps its left-to-right order in Arabic too (the icons are not mirrored).
   const transport = (
     <div dir="ltr" className="flex shrink-0 items-center gap-2">
-      {span !== "1x1" && (
+      {!small && (
         <button
           className="lb-icon-btn pointer-events-auto h-6 w-6 shrink-0"
           disabled={!media.canPrevious}
@@ -470,7 +475,7 @@ export function MediaController({ span }: WidgetProps) {
         </button>
       )}
       {playButton}
-      {span !== "1x1" && (
+      {!small && (
         <button
           className="lb-icon-btn pointer-events-auto h-6 w-6 shrink-0"
           disabled={!media.canNext}
@@ -490,12 +495,12 @@ export function MediaController({ span }: WidgetProps) {
       <div className="truncate font-semibold">{media.title}</div>
       <div className="flex min-w-0 items-center gap-1" style={{ fontSize: "var(--lb-small)" }}>
         <span className="truncate lb-muted">{secondLine}</span>
-        {media.isLiner && span !== "1x1" && <LinerPill />}
+        {media.isLiner && !small && <LinerPill />}
       </div>
     </div>
   );
 
-  const seekBar = span !== "1x1" && media.canSeek && media.durationMs > 0 && <SeekBar media={media} onError={setError} />;
+  const seekBar = !small && media.canSeek && media.durationMs > 0 && <SeekBar media={media} onError={setError} />;
   // The seek bar runs along the card's bottom edge: lift the centred title / artist off it (#15, compact sizes).
   const aboveSeek = seekBar ? " pb-[5px]" : "";
   const title = error ?? `${media.title} · ${secondLine} · ${state}\n${t("media.wheelHint")}`;
@@ -546,7 +551,7 @@ export function MediaController({ span }: WidgetProps) {
   if (media.thumbnail) {
     return (
       <>
-      <WidgetCard span={span} title={title} onWheel={onWheel} onClick={toggle} expanded={toggle ? open : undefined} alert={error ? "warn" : null} cardRef={cardRef} padded={false} className="lb-media-cover cursor-pointer ps-3 pe-2">
+      <WidgetCard span={span} title={title} onWheel={onWheel} onClick={toggle} expanded={toggle ? open : undefined} alert={error ? "warn" : null} cardRef={cardRef} padded={false} className={`lb-media-cover cursor-pointer ${span === "icon" ? "justify-center" : "ps-3 pe-2"}`}>
         <CoverArt src={media.thumbnail} />
         <div aria-hidden className="lb-cover-scrim" />
         {artOpensLiner && (
@@ -561,8 +566,8 @@ export function MediaController({ span }: WidgetProps) {
           />
         )}
         {/* Clicks fall through to the artwork button except on the transport controls. */}
-        <div className={`pointer-events-none relative flex h-full w-full min-w-0 items-center gap-2${aboveSeek}${span === "1x1" ? " justify-center" : ""}`}>
-          {span !== "1x1" && meta}
+        <div className={`pointer-events-none relative flex h-full w-full min-w-0 items-center gap-2${aboveSeek}${small ? " justify-center" : ""}`}>
+          {!small && meta}
           {transport}
         </div>
         {seekBar}
@@ -575,10 +580,10 @@ export function MediaController({ span }: WidgetProps) {
 
   return (
     <>
-    <WidgetCard span={span} title={title} onWheel={onWheel} onClick={toggle} expanded={toggle ? open : undefined} alert={error ? "warn" : null} cardRef={cardRef} padded={false} className="cursor-pointer ps-1 pe-2">
-      <div className={`flex h-full w-full items-center gap-2${aboveSeek}`}>
-        {art}
-        {span !== "1x1" && meta}
+    <WidgetCard span={span} title={title} onWheel={onWheel} onClick={toggle} expanded={toggle ? open : undefined} alert={error ? "warn" : null} cardRef={cardRef} padded={false} className={`cursor-pointer ${pad}`}>
+      <div className={`flex h-full w-full items-center gap-2${aboveSeek}${span === "icon" ? " justify-center" : ""}`}>
+        {span !== "icon" && art}
+        {!small && meta}
         {transport}
       </div>
       {seekBar}

@@ -53,6 +53,7 @@ export const ar: Dictionary = {
   "peripherals.neverRead": "لم تُقرأ بعد",
   "peripherals.open": "فتح {app}",
   "size.auto": "تلقائي",
+  "size.icon": "أيقونة",
   "menu.appearance": "المظهر",
   "volume.panelTitle": "الصوت",
   "tray.title": "في الخلفية",

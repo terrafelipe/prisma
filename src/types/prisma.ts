@@ -243,7 +243,8 @@ export interface DockLayout {
 
 // ---------------------------------------------------------------- widgets
 
-export type Span = "1x1" | "2x1" | "3x1" | "auto";
+/** "icon": a square tile with the glyph alone; "auto": the tile hugs its content. */
+export type Span = "icon" | "1x1" | "2x1" | "3x1" | "auto";
 
 export type WidgetCategory =
   | "Apps"

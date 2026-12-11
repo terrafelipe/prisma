@@ -69,19 +69,19 @@ export function MicrophoneWidget({ span, preview }: WidgetProps) {
 
   return (
     <WidgetCard span={span} title={title} onClick={toggle} alert={error ? "warn" : null} className="cursor-pointer" fit="icon">
-      <div className={`flex w-full min-w-0 items-center gap-2 ${span === "1x1" ? "justify-center" : ""}`}>
+      <div className={`flex w-full min-w-0 items-center gap-2 ${span === "1x1" || span === "icon" ? "justify-center" : ""}`}>
         <span className="relative shrink-0">
           <Icon size={17} strokeWidth={2.4} style={{ color }} />
           {/* Recording dot: some app is listening and the mic is live. */}
           {capturing && !mic?.muted && <span className="absolute -end-0.5 -top-0.5 h-[6px] w-[6px] rounded-full" style={{ background: "var(--lb-red)" }} />}
         </span>
-        {span !== "1x1" && (
+        {(span === "2x1" || span === "3x1") && (
           <div className="min-w-0 flex-1 leading-tight">
             <div className="truncate font-semibold">{t("widget.mic.name")}</div>
             <div className="truncate lb-muted" style={{ fontSize: "var(--lb-small)" }}>{status}</div>
           </div>
         )}
-        {capturing && !mic?.muted && <LevelBars level={mic?.level ?? 0} />}
+        {capturing && !mic?.muted && span !== "icon" && <LevelBars level={mic?.level ?? 0} />}
       </div>
     </WidgetCard>
   );
