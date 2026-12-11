@@ -393,12 +393,15 @@ export function Popover(props: {
         data-testid={closing ? undefined : testId}
         // Always set: dropping it after the flow would restart the CSS pop-in and flash the card.
         data-liquid=""
-        className={surface ? "lb-pop lb-thin-scroll fixed z-50" : "lb-menu lb-pop lb-thin-scroll fixed z-50 p-3"}
+        // Flex column: a panel with an `.lb-p-scroll` body shrinks to the room left and keeps its header and footer.
+        className={surface ? "lb-pop lb-thin-scroll fixed z-50 flex flex-col" : "lb-menu lb-pop lb-thin-scroll fixed z-50 flex flex-col p-[10px]"}
         style={{
           ...surface,
           ...style,
           transformOrigin: { bottom: "bottom center", top: "top center", left: "center left", right: "center right" }[position],
           color: "var(--lb-text)",
+          // Panel body text; the dock's own size preset only scales the bar.
+          fontSize: 13,
           pointerEvents: closing ? "none" : undefined,
         }}
         onPointerDown={(e) => e.stopPropagation()}
@@ -419,6 +422,16 @@ export function Popover(props: {
       )}
     </>,
     document.body,
+  );
+}
+
+/** Panel title (15 px) with an optional meta or action at its end; see `.lb-p-head`. */
+export function PanelHeader(props: { title: ReactNode; meta?: ReactNode }) {
+  return (
+    <div className="lb-p-head">
+      <h2>{props.title}</h2>
+      {props.meta != null && <span className="lb-p-meta">{props.meta}</span>}
+    </div>
   );
 }
 
