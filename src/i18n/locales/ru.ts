@@ -52,6 +52,7 @@ export const ru: Dictionary = {
   "peripherals.readAgo": "{n} мин назад",
   "peripherals.neverRead": "Ещё не прочитано",
   "peripherals.open": "Открыть {app}",
+  "size.auto": "По размеру",
   "menu.appearance": "Внешний вид",
   "volume.panelTitle": "Звук",
   "tray.title": "В фоне",

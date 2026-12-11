@@ -389,7 +389,7 @@ export function VolumeWidget({ span, preview: previewProp }: WidgetProps) {
           expanded={open}
           alert={error ? "warn" : null}
           onWheel={onCardWheel}
-          className="cursor-pointer gap-2"
+          className={`cursor-pointer gap-2 ${wide ? "" : "lb-unit-min"}`}
           fit="value"
         >
           <div data-testid="volume-widget" className={`flex min-w-0 items-center gap-2 ${wide ? "w-full" : "justify-center"}`}>

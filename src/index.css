@@ -1915,6 +1915,11 @@ html[data-eco="true"] .lb-frame-preset {
 .lb-card[data-fit="icon"] {
   padding-inline: 7px;
 }
+/* 1x1 as wide as the other one-unit tiles, but free to grow when its content needs more (small bars). */
+.lb-card.lb-unit-min {
+  min-width: var(--lb-unit);
+  justify-content: center;
+}
 
 /* Side dock: square tiles as wide as the bar is thick (a 1x1 unit = the tile height). */
 .lb-pill[data-orient="vertical"] {

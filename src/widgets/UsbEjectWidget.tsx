@@ -70,7 +70,7 @@ export function UsbDriveRows(props: { drives: UsbDrive[]; busy: string | null; o
   );
 }
 
-export function UsbEjectWidget({ instance, preview }: WidgetProps) {
+export function UsbEjectWidget({ instance, span, preview }: WidgetProps) {
   const { t } = useI18n();
   const ref = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
@@ -90,7 +90,7 @@ export function UsbEjectWidget({ instance, preview }: WidgetProps) {
         tabIndex={0}
         aria-label={t("widget.usb.name")}
         title={count ? t("usb.count", { n: count }) : t("usb.none")}
-        className="lb-card lb-focus relative flex shrink-0 cursor-pointer items-center justify-center"
+        className={`lb-card lb-focus relative flex shrink-0 cursor-pointer items-center justify-center ${span === "1x1" ? "lb-unit-min" : ""}`}
         data-fit="icon"
         style={{ height: "var(--lb-tile-h)" }}
         onClick={() => !preview && setOpen((o) => !o)}

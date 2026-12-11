@@ -155,7 +155,8 @@ function TrayMenu(props: { menu: MenuState; onAction: (icon: TrayIcon, action: T
   );
 }
 
-export function HiddenTrayButton({ preview: previewProp }: WidgetProps) {
+export function HiddenTrayButton({ span, preview: previewProp }: WidgetProps) {
+  const unit = span === "1x1";
   const { t } = useI18n();
   const preview = usePreview() || Boolean(previewProp);
   const position = useHub((s) => s.position);
@@ -194,6 +195,12 @@ export function HiddenTrayButton({ preview: previewProp }: WidgetProps) {
     if (preview) return;
     void load();
   }, [preview, load]);
+  // The 1x1 tile shows how many apps run in the background: kept roughly current while closed too.
+  useEffect(() => {
+    if (preview || open || !unit) return;
+    const timer = window.setInterval(() => void load(), 30_000);
+    return () => window.clearInterval(timer);
+  }, [preview, open, unit, load]);
   useEffect(() => {
     if (preview || !open) return;
     void load();
@@ -247,8 +254,8 @@ export function HiddenTrayButton({ preview: previewProp }: WidgetProps) {
       <button
         ref={anchor}
         data-testid="tray-chevron"
-        className="lb-card lb-tray-chevron lb-focus relative flex h-full shrink-0 items-center justify-center border-none"
-        style={{ width: "calc(var(--lb-icon) + 10px)", ["--lb-chevron-nudge" as string]: position === "bottom" ? "-1px" : "1px" }}
+        className={`lb-card lb-tray-chevron lb-focus relative flex h-full shrink-0 items-center justify-center gap-1.5 border-none ${unit ? "lb-unit-min" : ""}`}
+        style={{ width: unit ? undefined : "calc(var(--lb-icon) + 10px)", ["--lb-chevron-nudge" as string]: position === "bottom" ? "-1px" : "1px" }}
         title={error ?? label}
         aria-label={label}
         aria-expanded={open}
@@ -260,6 +267,7 @@ export function HiddenTrayButton({ preview: previewProp }: WidgetProps) {
         }}
       >
         <Chevron size={17} strokeWidth={2.2} className="lb-muted" />
+        {unit && list.length > 0 && <span className="text-[12px] font-semibold tabular-nums lb-muted">{list.length}</span>}
         {error && <span className="absolute end-[5px] top-[6px] h-1.5 w-1.5 rounded-full" style={{ background: "var(--lb-amber)" }} aria-hidden />}
       </button>
       <Popover anchor={anchor} open={open} onClose={closeCardUnlessQuitting} width={CARD_WIDTH} surface={CARD_SURFACE} testId="tray-card">

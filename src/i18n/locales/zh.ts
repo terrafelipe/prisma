@@ -52,6 +52,7 @@ export const zh: Dictionary = {
   "peripherals.readAgo": "{n} 分钟前读取",
   "peripherals.neverRead": "尚未读取",
   "peripherals.open": "打开 {app}",
+  "size.auto": "自适应",
   "menu.appearance": "外观",
   "volume.panelTitle": "声音",
   "tray.title": "后台运行",
