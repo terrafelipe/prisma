@@ -57,9 +57,9 @@ export function DesktopsWidget({ span, preview }: WidgetProps) {
   return (
     <>
       <WidgetCard span={span} cardRef={ref} title={title} onClick={() => !preview && setOpen((o) => !o)} className="cursor-pointer">
-        <div className={`flex w-full min-w-0 items-center gap-2 ${span === "1x1" ? "justify-center" : ""}`}>
+        <div className={`flex w-full min-w-0 items-center gap-2 ${(span === "2x1" || span === "3x1") ? "" : "justify-center"}`}>
           <Layers size={16} strokeWidth={2.2} className="shrink-0" style={{ color: "var(--lb-accent)" }} />
-          {span === "1x1" ? (
+          {span === "icon" ? null : span === "1x1" ? (
             <span className="font-semibold tabular-nums">{current + 1}</span>
           ) : (
             <span className="flex min-w-0 flex-1 items-center gap-1.5" role="group" aria-label={t("desktops.title")}>
@@ -186,18 +186,18 @@ export function ShelfWidget({ span, preview }: WidgetProps) {
         className="cursor-pointer"
       >
         <div
-          className={`flex w-full min-w-0 items-center gap-2 ${span === "1x1" ? "justify-center" : ""}`}
+          className={`flex w-full min-w-0 items-center gap-2 ${(span === "2x1" || span === "3x1") ? "" : "justify-center"}`}
           style={{ transform: dropping ? "scale(1.06)" : undefined, transition: "transform 160ms cubic-bezier(0.2, 0.9, 0.3, 1.2)" }}
         >
           <span className="relative shrink-0">
             <Inbox size={17} strokeWidth={2.2} style={{ color: dropping ? "var(--lb-text)" : "var(--lb-accent)" }} />
-            {span === "1x1" && items.length > 0 && (
+            {(span === "1x1" || span === "icon") && items.length > 0 && (
               <span className="absolute -end-2 -top-1.5 min-w-[14px] rounded-full px-1 text-center text-[9px] font-bold leading-[14px]" style={{ background: "var(--lb-accent)", color: "#fff" }}>
                 {items.length}
               </span>
             )}
           </span>
-          {span !== "1x1" && (
+          {(span === "2x1" || span === "3x1") && (
             <div className="min-w-0 flex-1 leading-tight">
               <div className="truncate font-semibold">{dropping ? t("shelf.drop") : t("widget.shelf.name")}</div>
               <div className="truncate lb-muted" style={{ fontSize: "var(--lb-small)" }}>

@@ -29,7 +29,7 @@ function RevenueWidget(props: WidgetProps & { providerId: ProviderId; name: stri
   const color = d.deltaPercent >= 0 ? "var(--lb-green)" : "var(--lb-red)";
 
   const total = (
-    <div className="min-w-0 leading-tight">
+    <div className="min-w-0 leading-[1.1]">
       <div className="font-semibold tabular-nums" style={{ fontSize: "var(--lb-large)" }}>
         {formatMoney(d.total30d, d.currency, true)}
       </div>
@@ -38,6 +38,14 @@ function RevenueWidget(props: WidgetProps & { providerId: ProviderId; name: stri
       </div>
     </div>
   );
+
+  if (span === "icon") {
+    return (
+      <WidgetCard span={span} title={view.error ?? t("revenue.title", { name })}>
+        {glyph}
+      </WidgetCard>
+    );
+  }
 
   if (span === "1x1") {
     return (
@@ -56,8 +64,8 @@ function RevenueWidget(props: WidgetProps & { providerId: ProviderId; name: stri
         <div className="flex w-full items-center gap-2">
           {glyph}
           {total}
-          <div className="ms-auto flex shrink-0 flex-col items-end gap-0.5" style={{ fontSize: "var(--lb-small)" }}>
-            <Sparkline values={d.daily} width={58} height={16} color={color} />
+          <div className="ms-auto flex shrink-0 flex-col items-end leading-[1.1]" style={{ fontSize: "var(--lb-small)" }}>
+            <Sparkline values={d.daily} width={58} height={12} color={color} />
             <Delta value={d.deltaPercent} />
           </div>
         </div>
@@ -72,15 +80,15 @@ function RevenueWidget(props: WidgetProps & { providerId: ProviderId; name: stri
         {total}
         <div className="flex min-w-0 items-center gap-1.5">
           <Ring value={goalPct} size={28} stroke={3.5} color="var(--lb-accent)" />
-          <div className="min-w-0 leading-tight" style={{ fontSize: "var(--lb-small)" }}>
+          <div className="min-w-0 leading-[1.1]" style={{ fontSize: "var(--lb-small)" }}>
             <div className="truncate tabular-nums">
               {t("revenue.of", { current: formatMoney(d.total30d, d.currency, true), goal: formatMoney(d.goal, d.currency, true) })}
             </div>
             <div className="truncate lb-muted">{t("revenue.goal", { percent: Math.round(goalPct) })}</div>
           </div>
         </div>
-        <div className="ms-auto flex shrink-0 flex-col items-end gap-0.5" style={{ fontSize: "var(--lb-small)" }}>
-          <Sparkline values={d.daily} width={56} height={15} color={color} />
+        <div className="ms-auto flex shrink-0 flex-col items-end leading-[1.1]" style={{ fontSize: "var(--lb-small)" }}>
+          <Sparkline values={d.daily} width={56} height={12} color={color} />
           <span className="tabular-nums">
             {formatMoney(d.net30d, d.currency, true)} <Delta value={d.deltaPercent} />
           </span>

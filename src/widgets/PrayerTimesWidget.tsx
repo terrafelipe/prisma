@@ -244,17 +244,19 @@ export function PrayerTimesWidget({ span }: WidgetProps) {
   );
 
   if (!view.data) {
-    const glyph = <MoonStar size={20} strokeWidth={2.2} />;
+    const glyph = <MoonStar size={20} strokeWidth={2.2} className="shrink-0" />;
     if (view.status === "unconfigured" && prefs && !preview) {
       return (
         <>
           <WidgetCard span={span} cardRef={ref} onClick={() => setOpen((o) => !o)} title={t("prayer.setup")}>
             <div className="flex min-w-0 items-center gap-2">
               {glyph}
+              {span !== "icon" && (
               <div className="min-w-0 leading-tight">
                 <div className="truncate font-semibold">{t("prayer.name")}</div>
                 <div className="truncate lb-muted" style={{ fontSize: "var(--lb-small)" }}>{t("prayer.setup")}</div>
               </div>
+              )}
             </div>
           </WidgetCard>
           {popover(<PrayerPlacePicker prefs={prefs} onDone={() => setOpen(false)} />)}
@@ -279,7 +281,8 @@ export function PrayerTimesWidget({ span }: WidgetProps) {
     <>
       <WidgetCard span={span} cardRef={ref} className="gap-2" title={`${place} · ${nextName} ${next ? formatTime(next.at) : ""}`} onClick={() => !preview && setOpen((o) => !o)}>
         <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: `linear-gradient(120deg in oklch, ${tint}, transparent 75%)`, transition: "background 1.2s ease" }} />
-        <MoonStar size={span === "1x1" ? 18 : 20} strokeWidth={2.2} className="relative shrink-0" style={{ color: "oklch(84% 0.1 85)" }} />
+        <MoonStar size={span === "1x1" || span === "icon" ? 18 : 20} strokeWidth={2.2} className="relative shrink-0" style={{ color: "oklch(84% 0.1 85)" }} />
+        {span !== "icon" && (
         <div className="relative min-w-0 flex-1 leading-tight">
           <div className="truncate font-semibold tabular-nums">
             {next ? (span === "1x1" ? formatTime(next.at) : `${nextName} · ${formatTime(next.at)}`) : t("prayer.name")}
@@ -290,7 +293,8 @@ export function PrayerTimesWidget({ span }: WidgetProps) {
             <div className="truncate lb-muted" style={{ fontSize: "var(--lb-small)" }}>{place}</div>
           )}
         </div>
-        {span !== "1x1" && next && (
+        )}
+        {(span === "2x1" || span === "3x1") && next && (
           <span
             className="relative shrink-0 rounded-full px-2 py-0.5 font-semibold tabular-nums"
             style={{ fontSize: "var(--lb-small)", background: "rgb(255 255 255 / 0.12)", color: minutesLeft <= 10 ? "var(--lb-amber)" : "var(--lb-text)" }}

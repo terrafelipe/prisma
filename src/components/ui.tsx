@@ -215,6 +215,14 @@ export function ProviderState(props: {
   const preview = usePreview();
   const { t } = useI18n();
   const loading = status === "loading";
+  if (span === "icon") {
+    // Dimmed: nothing to show until the account is set up.
+    return (
+      <WidgetCard span={span} onClick={preview || loading ? undefined : () => openSettings(tab)} title={error ?? `${name} · ${t("common.setup")}`}>
+        <div className="opacity-55">{glyph}</div>
+      </WidgetCard>
+    );
+  }
   return (
     <WidgetCard span={span} onClick={preview || loading ? undefined : () => openSettings(tab)} title={error ?? undefined}>
       <div className="flex min-w-0 items-center gap-2">

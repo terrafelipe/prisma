@@ -34,7 +34,7 @@ export function GithubWidget({ span }: WidgetProps) {
       title={view.error ?? t("github.contributions", { count: formatCount(d.total) })}
       onClick={() => !preview && void ipc.openTarget(d.notifications > 0 ? "https://github.com/notifications" : `https://github.com/${d.login}`)}
     >
-      <div className="flex h-full w-full items-center gap-2">
+      <div className={`flex h-full w-full items-center gap-2 ${span === "icon" ? "justify-center" : ""}`}>
         <div className="relative shrink-0">
           {glyph}
           {d.notifications > 0 && (
@@ -46,20 +46,22 @@ export function GithubWidget({ span }: WidgetProps) {
             </span>
           )}
         </div>
-        <div className="grid h-[calc(100%-8px)] min-w-0 flex-1 grid-flow-col gap-[1.5px]" style={{ gridTemplateRows: "repeat(7, 1fr)" }}>
+        {span !== "icon" && (
+        <div className="grid h-[calc(100%-8px)] min-w-0 flex-1 grid-flow-col justify-start gap-[1.5px]" style={{ gridTemplateRows: "repeat(7, minmax(0, 1fr))" }}>
           {weeks.flatMap((week, w) =>
             Array.from({ length: 7 }, (_, day) => {
               const count = week[day] ?? 0;
               return (
                 <div
                   key={`${w}-${day}`}
-                  className="aspect-square rounded-[1.5px]"
+                  className="aspect-square h-full rounded-[1.5px]"
                   style={{ background: week[day] === undefined ? "transparent" : GREENS[level(count, max)] }}
                 />
               );
             }),
           )}
         </div>
+        )}
       </div>
     </WidgetCard>
   );
@@ -77,9 +79,10 @@ export function LeetcodeWidget({ span }: WidgetProps) {
   const total = Math.max(1, d.easy + d.medium + d.hard);
   return (
     <WidgetCard span={span} title={view.error ?? `${d.username} · ${formatCount(d.solved)} ${t("leetcode.solved")} · ${t("leetcode.streak", { count: d.streak })}`} onClick={() => !preview && void ipc.openTarget(`https://leetcode.com/u/${d.username}/`)}>
-      <div className="flex w-full min-w-0 items-center gap-2">
+      <div className={`flex w-full min-w-0 items-center gap-2 ${span === "icon" ? "justify-center" : ""}`}>
         {glyph}
-        <div className="min-w-0 flex-1 leading-tight">
+        {span !== "icon" && (
+        <div className="min-w-0 flex-1 leading-[1.1]">
           <div className="truncate font-semibold tabular-nums">
             {formatCount(d.solved)}{span !== "1x1" && <span className="font-normal lb-muted"> {t("leetcode.solved")}</span>}
           </div>
@@ -88,8 +91,9 @@ export function LeetcodeWidget({ span }: WidgetProps) {
             <span className="truncate">{span === "1x1" ? d.streak : t("leetcode.streak", { count: d.streak })}</span>
           </div>
         </div>
-        {span !== "1x1" && (
-          <div className="flex h-[5px] w-[44px] shrink-0 overflow-hidden rounded-full" title={t("leetcode.breakdown", { easy: d.easy, medium: d.medium, hard: d.hard })}>
+        )}
+        {(span === "2x1" || span === "3x1") && (
+          <div className={`flex h-[5px] ${span === "3x1" ? "w-[96px]" : "w-[44px]"} shrink-0 overflow-hidden rounded-full`} title={t("leetcode.breakdown", { easy: d.easy, medium: d.medium, hard: d.hard })}>
             <div style={{ width: `${(d.easy / total) * 100}%`, background: "#00B8A3" }} />
             <div style={{ width: `${(d.medium / total) * 100}%`, background: "#FFC01E" }} />
             <div style={{ width: `${(d.hard / total) * 100}%`, background: "#FF375F" }} />
@@ -116,7 +120,8 @@ export function ApiCounterWidget({ span }: WidgetProps) {
     <WidgetCard span={span} title={view.error ?? d.label}>
       <div className="flex min-w-0 items-center gap-2">
         {glyph}
-        <div className="min-w-0 leading-tight">
+        {span !== "icon" && (
+        <div className="min-w-0 leading-[1.1]">
           <div className="font-semibold tabular-nums" style={{ fontSize: "var(--lb-large)" }}>
             {formatCount(d.value)}
           </div>
@@ -125,6 +130,7 @@ export function ApiCounterWidget({ span }: WidgetProps) {
             <span style={{ color: "var(--lb-green)" }}>{formatSigned(d.deltaToday)}</span>
           </div>
         </div>
+        )}
       </div>
     </WidgetCard>
   );

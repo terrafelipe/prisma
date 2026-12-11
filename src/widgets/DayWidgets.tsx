@@ -1,7 +1,7 @@
 // « Fil de la journée » (today's calendar events on a line, with a now marker) and « Lever et coucher
 // du soleil » (computed on this PC from the weather location: providers/sun.rs, no network).
 
-import { Moon, Sun, Sunrise, Sunset } from "lucide-react";
+import { CalendarClock, Moon, Sun, Sunrise, Sunset } from "lucide-react";
 import { openSettings, WidgetCard } from "../components/ui";
 import { useI18n } from "../i18n";
 import { clamp, formatCountdown, formatDuration, formatHour, formatTime } from "../lib/format";
@@ -60,14 +60,22 @@ export function DayTimelineWidget({ span }: WidgetProps) {
   const ticks: number[] = [];
   for (let h = Math.ceil(from / step) * step; h <= to; h += step) ticks.push(h);
 
+  if (span === "icon") {
+    return (
+      <WidgetCard span={span} title={headline} onClick={view.data ? undefined : () => openSettings("calendar")} className={view.data ? "" : "cursor-pointer"}>
+        <CalendarClock size={17} strokeWidth={2.2} style={{ color: current ? "var(--lb-green)" : next ? "var(--lb-accent)" : "var(--lb-muted)" }} />
+      </WidgetCard>
+    );
+  }
+
   return (
     <WidgetCard span={span} title={headline} onClick={view.data ? undefined : () => openSettings("calendar")} className={view.data ? "" : "cursor-pointer"}>
-      <div className="flex w-full min-w-0 flex-col justify-center gap-1">
-        <div className="flex min-w-0 items-baseline gap-1.5 leading-tight">
+      <div className="lb-day flex h-full w-full min-w-0 flex-col justify-center gap-0.5">
+        <div className="flex min-w-0 items-baseline gap-1.5 leading-[1.1]">
           <span className="truncate font-semibold" style={{ fontSize: "var(--lb-small)" }}>{headline}</span>
           {allDay > 0 && <span className="shrink-0 lb-muted" style={{ fontSize: "calc(var(--lb-small) - 1px)" }}>· {t("timeline.allDay", { n: allDay })}</span>}
         </div>
-        <div className="relative h-[12px]" role="img" aria-label={headline}>
+        <div className="relative h-[10px]" role="img" aria-label={headline}>
           <span className="absolute inset-x-0 top-1/2 h-[2px] -translate-y-1/2 rounded-full" style={{ background: "var(--lb-track)" }} />
           {ticks.map((h) => (
             <span key={h} className="absolute top-1/2 h-[6px] w-px -translate-y-1/2" style={{ left: `${pct(h)}%`, background: "var(--lb-faint)" }} />
@@ -88,7 +96,7 @@ export function DayTimelineWidget({ span }: WidgetProps) {
           <span className="absolute top-0 h-full w-[2px] -translate-x-1/2 rounded-full" style={{ left: `${pct(nowMs)}%`, background: "var(--lb-red)" }} />
         </div>
         {span === "3x1" && (
-          <div className="relative h-[10px] lb-faint" aria-hidden style={{ fontSize: "9px" }}>
+          <div className="lb-day-ruler relative h-[9px] leading-none lb-faint" aria-hidden style={{ fontSize: "8.5px" }}>
             {ticks.map((h) => (
               <span key={h} className="absolute -translate-x-1/2 tabular-nums" style={{ left: `${pct(h)}%` }}>{formatHour(new Date(h))}</span>
             ))}
@@ -139,7 +147,7 @@ export function SunWidget({ span, preview }: WidgetProps) {
   if (!sun) {
     return (
       <WidgetCard span={span}>
-        <span className="truncate lb-muted">{t("common.loading")}</span>
+        {span === "icon" ? <Sun size={17} className="lb-muted" /> : <span className="truncate lb-muted">{t("common.loading")}</span>}
       </WidgetCard>
     );
   }
@@ -150,9 +158,9 @@ export function SunWidget({ span, preview }: WidgetProps) {
     const Icon = day ? Sun : Moon;
     return (
       <WidgetCard span={span} title={day ? t("sun.polarDay") : t("sun.polarNight")}>
-        <div className={`flex w-full min-w-0 items-center gap-2 ${span === "1x1" ? "justify-center" : ""}`}>
+        <div className={`flex w-full min-w-0 items-center gap-2 ${(span === "2x1" || span === "3x1") ? "" : "justify-center"}`}>
           <Icon size={17} strokeWidth={2.2} className="shrink-0" style={{ color: "var(--lb-amber)" }} />
-          {span !== "1x1" && <span className="truncate font-semibold">{day ? t("sun.polarDay") : t("sun.polarNight")}</span>}
+          {(span === "2x1" || span === "3x1") && <span className="truncate font-semibold">{day ? t("sun.polarDay") : t("sun.polarNight")}</span>}
         </div>
       </WidgetCard>
     );
@@ -170,6 +178,14 @@ export function SunWidget({ span, preview }: WidgetProps) {
   const daylight = formatDuration((set - rise) / 1000);
   const countdown = formatCountdown((nextAt - nowMs) / 60_000);
   const title = `${t("sun.sunrise")} ${formatTime(new Date(rise))} · ${t("sun.sunset")} ${formatTime(new Date(set))} · ${t("sun.daylight", { d: daylight })}`;
+
+  if (span === "icon") {
+    return (
+      <WidgetCard span={span} title={title}>
+        <Icon size={17} strokeWidth={2.2} style={{ color: "var(--lb-amber)" }} />
+      </WidgetCard>
+    );
+  }
 
   if (span === "1x1") {
     return (
