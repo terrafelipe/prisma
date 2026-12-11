@@ -269,6 +269,11 @@ const METRICS: Record<string, MetricSpec> = {
 
 const GIB = 1024 ** 3;
 
+/** « AMD Radeon(TM) Graphics » → « Radeon Graphics »: the vendor and trademark marks cost the column its model name. */
+function shortGpuName(name: string): string {
+  return name.replace(/\((TM|R)\)|[™®]/gi, "").replace(/^(AMD|NVIDIA|Intel)\s+/i, "").replace(/\s+/g, " ").trim();
+}
+
 /** Flyout data, refreshed every 2 s while it is open. */
 function useSystemDetails(open: boolean): SystemDetails | null {
   const [details, setDetails] = useState<SystemDetails | null>(null);
@@ -347,7 +352,7 @@ function SystemMonitorPanel({ history, open }: { history: TelemetrySample[]; ope
       </div>
       <div className="grid grid-cols-2 gap-1.5">
         <MonitorBlock icon={Cpu} color="var(--lb-accent)" title={t("metric.cpu")} value={formatPercent(last.cpuPercent)}>
-          <Sparkline values={series((s) => s.cpuPercent)} width={CHART_W} height={34} max={100} />
+          <Sparkline values={series((s) => s.cpuPercent)} width={CHART_W} height={30} max={100} />
           {cores.length > 0 && (
             <div className="mt-1.5 flex h-[22px] items-end gap-[2px]" role="img" aria-label={t("monitor.cores", { n: cores.length })} title={t("monitor.cores", { n: cores.length })}>
               {cores.map((c, i) => (
@@ -357,15 +362,15 @@ function SystemMonitorPanel({ history, open }: { history: TelemetrySample[]; ope
           )}
         </MonitorBlock>
         <MonitorBlock icon={MemoryStick} color="var(--lb-purple)" title={t("metric.ram")} value={`${formatGb(last.ramUsedGb)} / ${formatGb(last.ramTotalGb)}`}>
-          <Sparkline values={series((s) => s.ramUsedGb)} width={CHART_W} height={34} color="var(--lb-purple)" max={last.ramTotalGb} />
+          <Sparkline values={series((s) => s.ramUsedGb)} width={CHART_W} height={30} color="var(--lb-purple)" max={last.ramTotalGb} />
           <div className="mt-1.5 flex items-center gap-2 text-[10.5px] tabular-nums lb-faint">
             <span>{formatPercent(last.ramPercent)}</span>
             <ClearRamButton />
           </div>
         </MonitorBlock>
         {last.gpuPercent !== null && (
-          <MonitorBlock icon={Gpu} color="var(--lb-green)" title={details?.gpuName ?? t("metric.gpu")} value={formatPercent(last.gpuPercent)}>
-            <Sparkline values={series((s) => s.gpuPercent)} width={CHART_W} height={34} color="var(--lb-green)" max={100} />
+          <MonitorBlock icon={Gpu} color="var(--lb-green)" title={details?.gpuName ? shortGpuName(details.gpuName) : t("metric.gpu")} value={formatPercent(last.gpuPercent)}>
+            <Sparkline values={series((s) => s.gpuPercent)} width={CHART_W} height={30} color="var(--lb-green)" max={100} />
             {last.vramUsedGb !== null && last.vramTotalGb !== null && (
               <div className="mt-1.5">
                 <ProgressBar value={(last.vramUsedGb / last.vramTotalGb) * 100} color="var(--lb-green)" height={4} />
@@ -454,7 +459,7 @@ function HardwareMetricWidget(props: WidgetProps & { metric: keyof typeof METRIC
     const usedPct = last.diskTotalGb > 0 ? 100 - (last.diskFreeGb / last.diskTotalGb) * 100 : 0;
     return (
       <>
-      <WidgetCard span={span} cardRef={cardRef} onClick={toggle} className={toggle ? "cursor-pointer" : ""} title={`${label} · ${t("storage.freeOf", { free: formatGb(last.diskFreeGb), total: formatGb(last.diskTotalGb) })}`}>
+      <WidgetCard span={span} cardRef={cardRef} onClick={toggle} expanded={toggle ? open : undefined} className={toggle ? "cursor-pointer" : ""} title={`${label} · ${t("storage.freeOf", { free: formatGb(last.diskFreeGb), total: formatGb(last.diskTotalGb) })}`}>
         <div className="flex w-full min-w-0 items-center gap-2">
           <Icon size={16} className="shrink-0" style={{ color: spec.color }} />
           <div className="min-w-0 flex-1 leading-tight">
@@ -472,7 +477,7 @@ function HardwareMetricWidget(props: WidgetProps & { metric: keyof typeof METRIC
 
   return (
     <>
-    <WidgetCard span={span} cardRef={cardRef} onClick={toggle} className={toggle ? "cursor-pointer" : ""} title={network ? `${label} · ${network.text}` : label} fit="value">
+    <WidgetCard span={span} cardRef={cardRef} onClick={toggle} expanded={toggle ? open : undefined} className={toggle ? "cursor-pointer" : ""} title={network ? `${label} · ${network.text}` : label} fit="value">
       <div className={`flex min-w-0 items-center gap-2 ${span === "1x1" ? "" : "w-full"}`}>
         <Icon size={16} className="shrink-0" style={{ color: last?.networkType === "disconnected" && network ? "var(--lb-red)" : spec.color }} />
         <div className="min-w-0 leading-tight">

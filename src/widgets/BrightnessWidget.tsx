@@ -149,8 +149,8 @@ export function BrightnessWidget({ span, preview: previewProp }: WidgetProps) {
                     aria-label={t("widget.brightness.name")}
                     onClick={(e) => e.stopPropagation()}
                     onChange={(e) => list.forEach((d) => setOne(d.id, Number(e.target.value)))}
-                    className="min-w-0 flex-1"
-                    style={{ accentColor: "var(--lb-amber)" }}
+                    className="lb-range min-w-0 flex-1"
+                    style={{ "--fill": `${main.percent}%`, "--range-fill": "var(--lb-amber)" } as React.CSSProperties}
                   />
                   <span className="w-[38px] shrink-0 text-end font-semibold tabular-nums">{formatPercent(main.percent)}</span>
                 </>
@@ -180,7 +180,8 @@ export function BrightnessWidget({ span, preview: previewProp }: WidgetProps) {
                 data-testid="brightness-slider"
                 aria-label={label(d, i)}
                 onChange={(e) => setOne(d.id, Number(e.target.value))}
-                style={{ accentColor: "var(--lb-amber)" }}
+                className="lb-range w-full"
+                style={{ "--fill": `${d.percent}%`, "--range-fill": "var(--lb-amber)" } as React.CSSProperties}
               />
             </div>
           ))}

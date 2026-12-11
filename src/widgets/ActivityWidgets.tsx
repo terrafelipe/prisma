@@ -63,16 +63,17 @@ export function MicrophoneWidget({ span, preview }: WidgetProps) {
   const capturing = !!mic && mic.inUse.length > 0;
   const status = !mic ? t("common.loading") : !mic.available ? t("mic.none") : mic.muted ? t("mic.muted") : capturing ? t("mic.inUse", { apps: mic.inUse.join(", ") }) : t("mic.idle");
   const Icon = mic?.muted ? MicOff : Mic;
-  const color = !mic?.available ? "var(--lb-faint)" : mic.muted ? "var(--lb-red)" : capturing ? "var(--lb-green)" : "var(--lb-text)";
+  // Red means muted only; a live capture is the static red dot over a normal icon.
+  const color = !mic?.available ? "var(--lb-faint)" : mic.muted ? "var(--lb-red)" : "var(--lb-text)";
   const title = error ?? (mic?.available ? `${mic.name} · ${status}\n${t("mic.toggle")}` : status);
 
   return (
-    <WidgetCard span={span} title={title} onClick={toggle} className="cursor-pointer" fit="icon">
+    <WidgetCard span={span} title={title} onClick={toggle} alert={error ? "warn" : null} className="cursor-pointer" fit="icon">
       <div className={`flex w-full min-w-0 items-center gap-2 ${span === "1x1" ? "justify-center" : ""}`}>
         <span className="relative shrink-0">
           <Icon size={17} strokeWidth={2.4} style={{ color }} />
           {/* Recording dot: some app is listening and the mic is live. */}
-          {capturing && !mic?.muted && <span className="lb-mic-dot absolute -end-0.5 -top-0.5 h-[6px] w-[6px] rounded-full" style={{ background: "var(--lb-red)" }} />}
+          {capturing && !mic?.muted && <span className="absolute -end-0.5 -top-0.5 h-[6px] w-[6px] rounded-full" style={{ background: "var(--lb-red)" }} />}
         </span>
         {span !== "1x1" && (
           <div className="min-w-0 flex-1 leading-tight">

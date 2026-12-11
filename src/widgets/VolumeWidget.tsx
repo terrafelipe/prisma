@@ -136,7 +136,7 @@ function VolumeSlider(props: {
       disabled={disabled}
       onChange={(e) => onChange(Number(e.target.value))}
       className="lb-range min-w-0 flex-1"
-      style={{ accentColor: "var(--lb-accent)" }}
+      style={{ "--fill": `${value}%` } as React.CSSProperties}
       aria-label={label}
     />
   );
@@ -245,6 +245,7 @@ function AppVolumeRow({ app, onChanged, onError }: { app: AppAudio; onChanged: (
 
 /** One Windows-style quick-settings tile: the body toggles, the chevron (when given) opens its list. */
 function QuickTile(props: { icon: LucideIcon; label: string; on: boolean | null; busy?: boolean; onToggle: () => void; onMore?: () => void }) {
+  const { t } = useI18n();
   const { icon: Icon, label, on, busy, onToggle, onMore } = props;
   const unavailable = on === null;
   const bg = on ? "var(--lb-accent)" : "var(--lb-track)";
@@ -256,7 +257,7 @@ function QuickTile(props: { icon: LucideIcon; label: string; on: boolean | null;
           <Icon size={16} strokeWidth={2.2} />
         </button>
         {onMore && (
-          <button type="button" className="lb-focus flex w-7 items-center justify-center border-none bg-transparent" style={{ color: "inherit", borderInlineStart: "1px solid rgba(127,127,127,0.25)" }} aria-label={label} onClick={onMore}>
+          <button type="button" className="lb-focus flex w-7 items-center justify-center border-none bg-transparent" style={{ color: "inherit", borderInlineStart: "1px solid rgba(127,127,127,0.25)" }} aria-label={t("quick.more", { name: label })} onClick={onMore}>
             <ChevronRight size={14} strokeWidth={2.4} />
           </button>
         )}
@@ -385,6 +386,8 @@ export function VolumeWidget({ span, preview: previewProp }: WidgetProps) {
           cardRef={ref}
           title={error ?? [netTitle, state.available ? `${state.deviceName} · ${label}` : t("volume.unavailable"), hasBattery && last?.batteryPercent != null ? `${Math.round(last.batteryPercent)}%` : null].filter(Boolean).join("\n")}
           onClick={() => !preview && setOpen((o) => !o)}
+          expanded={open}
+          alert={error ? "warn" : null}
           onWheel={onCardWheel}
           className="cursor-pointer gap-2"
           fit="icon"
@@ -425,7 +428,7 @@ export function VolumeWidget({ span, preview: previewProp }: WidgetProps) {
         ) : (
         <div data-testid="volume-popover" className="lb-thin-scroll -me-1.5 flex max-h-[480px] flex-col gap-3 overflow-y-auto pe-1.5">
           <div className="flex gap-2" data-testid="quick-tiles">
-            <QuickTile icon={NetIcon} label={netType === "ethernet" ? last?.networkAdapter ?? "Ethernet" : t("toggle.wifi")} {...radio("wifi")} onMore={() => setPanel("wifi")} />
+            <QuickTile icon={radioOn("wifi") === false ? WifiOff : Wifi} label={t("toggle.wifi")} {...radio("wifi")} onMore={() => setPanel("wifi")} />
             <QuickTile icon={Bluetooth} label={t("toggle.bluetooth")} {...radio("bluetooth")} onMore={() => setPanel("bluetooth")} />
             <QuickTile icon={Moon} label={t("toggle.focus")} on={settings?.doNotDisturb ?? false} onToggle={() => void patchSettings((x) => ({ ...x, doNotDisturb: !x.doNotDisturb }))} />
           </div>
